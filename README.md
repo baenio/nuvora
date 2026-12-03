@@ -1,5 +1,7 @@
 # NotebookLM Clone
 
+**Live demo:** https://notebooklm-de.vercel.app
+
 A production-grade, German-first clone of Google NotebookLM built from scratch with Next.js, Neon Postgres, ZenStack v3, the Vercel AI SDK and Vercel Blob.
 
 The application UI, all labels, errors and AI output are in German. The codebase, identifiers, comments and this README are in English.
