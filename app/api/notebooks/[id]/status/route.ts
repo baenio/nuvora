@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth/session";
+import { touchSession } from "@/lib/auth/session";
 import { getUserDb } from "@/lib/db";
 import { idParamSchema } from "@/lib/validation";
 
@@ -8,7 +8,7 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ): Promise<Response> {
-  const user = await getCurrentUser();
+  const user = await touchSession();
   if (!user) {
     return Response.json({ error: "Nicht angemeldet." }, { status: 401 });
   }

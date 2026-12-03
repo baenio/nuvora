@@ -1,12 +1,12 @@
 ﻿import { generateStudioOutput } from "@/lib/ai/studio";
-import { getCurrentUser } from "@/lib/auth/session";
+import { touchSession } from "@/lib/auth/session";
 import { firstZodError, studioGenerateSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(request: Request): Promise<Response> {
-  const user = await getCurrentUser();
+  const user = await touchSession();
   if (!user) {
     return Response.json({ error: "Nicht angemeldet." }, { status: 401 });
   }

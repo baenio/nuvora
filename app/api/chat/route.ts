@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { ModelMessage } from "ai";
 import { buildChatSystemPrompt, formatContextChunks } from "@/lib/ai/prompts";
 import { isAbortError, streamTextWithFallback } from "@/lib/ai/provider";
-import { getCurrentUser } from "@/lib/auth/session";
+import { touchSession } from "@/lib/auth/session";
 import { uniqueCitedMarkers } from "@/lib/citations";
 import { getUserDb } from "@/lib/db";
 import { retrieveChunks } from "@/lib/retrieval";
@@ -18,7 +18,7 @@ function sse(event: string, data: unknown): Uint8Array {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const user = await getCurrentUser();
+  const user = await touchSession();
   if (!user) {
     return Response.json({ error: "Nicht angemeldet." }, { status: 401 });
   }

@@ -3,7 +3,7 @@ import { put } from "@vercel/blob";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { maybeGenerateAutoSummary } from "@/lib/ai/studio";
-import { getCurrentUser, type SessionUser } from "@/lib/auth/session";
+import { type SessionUser, touchSession } from "@/lib/auth/session";
 import { MAX_UPLOAD_BYTES } from "@/lib/constants";
 import { getUserDb } from "@/lib/db";
 import { ingestSource } from "@/lib/ingestion/pipeline";
@@ -39,7 +39,7 @@ function safeFilename(name: string): string {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const user = await getCurrentUser();
+  const user = await touchSession();
   if (!user) {
     return Response.json({ error: "Nicht angemeldet." }, { status: 401 });
   }

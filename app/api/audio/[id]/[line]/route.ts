@@ -1,6 +1,6 @@
 import { get } from "@vercel/blob";
 import { storedAudioScriptSchema } from "@/lib/audio-schema";
-import { getCurrentUser } from "@/lib/auth/session";
+import { touchSession } from "@/lib/auth/session";
 import { getUserDb } from "@/lib/db";
 import { idParamSchema } from "@/lib/validation";
 
@@ -10,7 +10,7 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string; line: string }> },
 ): Promise<Response> {
-  const user = await getCurrentUser();
+  const user = await touchSession();
   if (!user) {
     return new Response("Nicht angemeldet.", { status: 401 });
   }

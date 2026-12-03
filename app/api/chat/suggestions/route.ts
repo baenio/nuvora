@@ -1,12 +1,12 @@
 import { generateSuggestions } from "@/lib/ai/suggestions";
-import { getCurrentUser } from "@/lib/auth/session";
+import { touchSession } from "@/lib/auth/session";
 import { chatSuggestionsSchema, firstZodError } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
 export async function POST(request: Request): Promise<Response> {
-  const user = await getCurrentUser();
+  const user = await touchSession();
   if (!user) {
     return Response.json({ error: "Nicht angemeldet." }, { status: 401 });
   }
