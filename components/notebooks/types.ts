@@ -64,7 +64,6 @@ export type WorkspaceData = {
     id: string;
     title: string;
     description: string | null;
-    emoji: string;
     shareToken: string | null;
   };
   sources: WorkspaceSource[];

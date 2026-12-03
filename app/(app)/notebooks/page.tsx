@@ -1,4 +1,4 @@
-import { Notebook, Plus, Sparkles } from "lucide-react";
+﻿import { Notebook, NotebookText, Plus, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { NewNotebookDialog } from "@/components/notebooks/new-notebook-dialog";
 import { NotebookCard } from "@/components/notebooks/notebook-card";
@@ -22,31 +22,33 @@ export default async function NotebooksPage() {
             <Notebook className="size-3.5" />
             Arbeitsbereich
           </div>
-          <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">Deine Notebooks</h1>
+          <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Deine Notebooks</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Sammle Quellen, stelle Fragen und erstelle Lernmaterialien. Alles bleibt mit deinem
             Konto verknüpft.
           </p>
         </div>
-        <NewNotebookDialog />
+        <div className="lg:hidden">
+          <NewNotebookDialog />
+        </div>
       </div>
 
       {user.kind === "DEMO" ? (
-        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/8 px-4 py-3 text-sm">
+        <div className="mt-6 flex max-w-2xl items-start gap-2 text-sm text-muted-foreground">
           <Sparkles className="mt-0.5 size-4 shrink-0 text-amber-500" />
-          <p className="leading-relaxed text-amber-900 dark:text-amber-100">
-            Du bist im Demo-Konto. Das Beispiel-Notebook ist mit Quellen, einer Notiz und einer
-            Studio-Übersicht vorbereitet. Du kannst alles ausprobieren und eigene Notebooks anlegen.
+          <p className="leading-relaxed">
+            Du bist im Demo-Konto. Das Beispiel-Notebook enthält Quellen, eine Notiz und eine
+            Studio-Übersicht. Du kannst alles ausprobieren und eigene Notebooks anlegen.
           </p>
         </div>
       ) : null}
 
       {notebooks.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-card/40 px-6 py-16 text-center">
-          <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-secondary text-2xl">
-            📚
+        <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-16 text-center">
+          <span className="mb-4 flex size-12 items-center justify-center rounded-xl bg-primary/8 text-primary">
+            <NotebookText className="size-5" />
           </span>
-          <h2 className="font-serif text-2xl">Dein erster Arbeitsbereich wartet</h2>
+          <h2 className="text-xl font-semibold">Dein erster Arbeitsbereich wartet</h2>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
             Erstelle ein Notebook, lade PDFs, Webseiten oder Notizen hoch und stelle deine erste
             Frage an die Quellen.
@@ -71,7 +73,6 @@ export default async function NotebooksPage() {
                 id: notebook.id,
                 title: notebook.title,
                 description: notebook.description,
-                emoji: notebook.emoji,
                 sourceCount: notebook._count.sources,
                 updatedAt: notebook.updatedAt.toISOString(),
                 shared: Boolean(notebook.shareToken),

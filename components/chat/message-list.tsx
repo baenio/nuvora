@@ -95,11 +95,6 @@ function MessageBubble({
         <div className="mb-1 flex items-center gap-2 text-[11px] text-muted-foreground">
           <span className="font-semibold text-foreground">NotebookLM</span>
           <span>{formatTime(message.createdAt)}</span>
-          {message.citations.length > 0 ? (
-            <span className="rounded-full bg-primary/8 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-              quellenbasiert
-            </span>
-          ) : null}
         </div>
 
         {isPending ? (

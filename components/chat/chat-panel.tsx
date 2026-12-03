@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { LoaderCircle, MessagesSquare, Send, Sparkles, Square } from "lucide-react";
+import { ArrowUpRight, MessagesSquare, Send, Sparkles, Square } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MessageList } from "@/components/chat/message-list";
@@ -255,7 +255,7 @@ export function ChatPanel({
         </div>
         <span className="text-[11px] text-muted-foreground">
           {selectedSourceIds.length > 0
-            ? `${selectedSourceIds.length} ${selectedSourceIds.length === 1 ? "Quelle" : "Quellen"} ausgewählt`
+            ? `${selectedSourceIds.length} ${selectedSourceIds.length === 1 ? "Quelle" : "Quellen"}`
             : "Keine Quelle ausgewählt"}
         </span>
       </header>
@@ -275,7 +275,7 @@ export function ChatPanel({
 
       <div className="shrink-0 border-t border-border/70 bg-background/95 px-3 py-3 sm:px-4">
         {selectedSourceIds.length === 0 ? (
-          <p className="mb-2 rounded-lg bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-800 dark:text-amber-200">
+          <p className="mb-2 px-1 text-[11px] text-muted-foreground">
             Wähle links mindestens eine Quelle aus, damit Antworten belegt werden können.
           </p>
         ) : null}
@@ -334,7 +334,7 @@ function EmptyChat({ onPick }: { onPick: (text: string) => void }) {
       <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
         <Sparkles className="size-6" />
       </span>
-      <h2 className="font-serif text-2xl tracking-tight">Frag deine Quellen</h2>
+      <h2 className="text-2xl font-semibold tracking-[-0.02em]">Frag deine Quellen</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         NotebookLM antwortet nur auf Grundlage der ausgewählten Quellen und verlinkt jede Aussage
         mit der passenden Textstelle.
@@ -345,9 +345,9 @@ function EmptyChat({ onPick }: { onPick: (text: string) => void }) {
             key={starter}
             type="button"
             onClick={() => onPick(starter)}
-            className="flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-left text-sm transition-colors hover:border-primary/30 hover:bg-secondary"
+            className="flex items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
           >
-            <LoaderCircle className="size-3.5 shrink-0 text-primary" />
+            <ArrowUpRight className="size-3.5 shrink-0" />
             {starter}
           </button>
         ))}

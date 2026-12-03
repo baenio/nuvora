@@ -150,13 +150,10 @@ export function NotesPanel({ notebookId, notes }: { notebookId: string; notes: W
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col divide-y divide-border/50">
         {notes.map((note) => (
-          <article
-            key={note.id}
-            className="group rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/25"
-          >
-            <div className="flex items-start justify-between gap-2">
+          <article key={note.id} className="group">
+            <div className="flex items-start gap-2 py-2.5">
               <button
                 type="button"
                 onClick={() => openEdit(note)}
@@ -164,12 +161,12 @@ export function NotesPanel({ notebookId, notes }: { notebookId: string; notes: W
               >
                 <div className="flex items-center gap-1.5">
                   {note.pinned ? <Pin className="size-3 text-primary" /> : null}
-                  <h3 className="truncate text-[13px] font-semibold">{note.title}</h3>
+                  <h3 className="truncate text-[13px] font-medium">{note.title}</h3>
                 </div>
-                <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-[11px] leading-relaxed text-muted-foreground">
-                  {truncate(note.content, 240) || "Leere Notiz"}
+                <p className="mt-0.5 line-clamp-2 whitespace-pre-wrap text-[11px] leading-relaxed text-muted-foreground">
+                  {truncate(note.content, 180) || "Leere Notiz"}
                 </p>
-                <p className="mt-1.5 text-[10px] text-muted-foreground">
+                <p className="mt-1 text-[10px] text-muted-foreground">
                   {relativeTime(note.updatedAt)}
                 </p>
               </button>

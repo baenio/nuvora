@@ -2,13 +2,13 @@
 
 import {
   AlertCircle,
-  CheckCircle2,
   File,
   FileText,
   Globe2,
   LoaderCircle,
   Mic,
   MoreHorizontal,
+  Plus,
   RefreshCw,
   StickyNote,
   Trash2,
@@ -53,6 +53,10 @@ function sourceIcon(kind: string) {
     case "NOTE":
       return <StickyNote className={className} />;
     case "PDF":
+    case "DOCX":
+    case "TXT":
+    case "MARKDOWN":
+    case "TEXT":
       return <FileText className={className} />;
     default:
       return <File className={className} />;
@@ -130,13 +134,25 @@ export function SourcesPanel({
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col border-border bg-sidebar/40">
+    <section className="flex min-h-0 flex-1 flex-col bg-sidebar/40">
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-border/70 px-3">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">Quellen</h2>
           <Badge variant="secondary">{sources.length}</Badge>
         </div>
-        <AddSourceDialog notebookId={notebookId} />
+        <AddSourceDialog
+          notebookId={notebookId}
+          trigger={
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Quelle hinzufügen"
+              title="Quelle hinzufügen"
+            >
+              <Plus className="size-4" />
+            </Button>
+          }
+        />
       </header>
 
       <div className="flex items-center justify-between border-b border-border/60 px-3 py-1.5">
@@ -175,58 +191,51 @@ export function SourcesPanel({
           </div>
         ) : null}
 
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-0.5">
           {sources.map((source) => {
             const isSelected = selectedIds.includes(source.id);
             const isProcessing = source.status === "PENDING" || source.status === "PROCESSING";
             return (
-              <li
-                key={source.id}
-                className="group relative rounded-xl border border-transparent transition-colors hover:border-border hover:bg-card"
-              >
-                <div className="flex items-start gap-2 p-2.5">
+              <li key={source.id} className="group">
+                <div className="flex items-center gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-card/70">
                   <Checkbox
                     checked={isSelected}
                     onCheckedChange={() => onToggle(source.id)}
                     aria-label={`Quelle ${source.title} auswählen`}
-                    className="mt-0.5"
+                    className="size-3.5"
                   />
+                  <span className="shrink-0 text-muted-foreground">{sourceIcon(source.kind)}</span>
                   <button
                     type="button"
                     onClick={() => onOpenSource(source)}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                      {sourceIcon(source.kind)}
-                      <span>{sourceKindLabel(source.kind)}</span>
-                      {source.status === "READY" ? (
-                        <CheckCircle2 className="size-3 text-emerald-600 dark:text-emerald-400" />
-                      ) : null}
-                      {isProcessing ? (
-                        <LoaderCircle className="size-3 animate-spin text-primary" />
-                      ) : null}
-                      {source.status === "ERROR" ? (
-                        <AlertCircle className="size-3 text-destructive" />
-                      ) : null}
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-[13px] font-medium leading-snug text-foreground">
+                    <p className="truncate text-[13px] font-medium leading-snug text-foreground">
                       {source.title}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-muted-foreground">
+                    <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                      {sourceKindLabel(source.kind)}
                       {source.status === "READY"
-                        ? `${source.wordCount.toLocaleString("de-DE")} Wörter`
+                        ? ` · ${source.wordCount.toLocaleString("de-DE")} Wörter`
                         : source.status === "ERROR"
-                          ? "Verarbeitung fehlgeschlagen"
-                          : "Wird verarbeitet …"}
+                          ? " · Fehler"
+                          : " · Wird verarbeitet …"}
                     </p>
                   </button>
+
+                  {isProcessing ? (
+                    <LoaderCircle className="size-3.5 shrink-0 animate-spin text-primary" />
+                  ) : null}
+                  {source.status === "ERROR" ? (
+                    <AlertCircle className="size-3.5 shrink-0 text-destructive" />
+                  ) : null}
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="size-7 shrink-0 opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 max-sm:opacity-100"
+                        className="size-7 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 max-sm:opacity-100"
                         aria-label="Quellen-Menü"
                       >
                         <MoreHorizontal className="size-3.5" />
@@ -259,7 +268,7 @@ export function SourcesPanel({
                 </div>
 
                 {source.status === "ERROR" && source.errorMessage ? (
-                  <p className="mx-2.5 mb-2 rounded-lg bg-destructive/8 px-2 py-1.5 text-[10px] leading-relaxed text-destructive">
+                  <p className="mx-2 mb-2 pl-9 text-[10px] leading-relaxed text-destructive">
                     {source.errorMessage}
                   </p>
                 ) : null}

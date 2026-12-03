@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-import { Eye, FileText, Lock, Sparkles } from "lucide-react";
+import { Eye, FileText, Lock, NotebookText, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
@@ -16,7 +16,7 @@ export function SharedNotebookView({
   sources,
   outputs,
 }: {
-  notebook: { title: string; description: string | null; emoji: string };
+  notebook: { title: string; description: string | null };
   sources: WorkspaceSource[];
   outputs: WorkspaceOutput[];
 }) {
@@ -44,14 +44,14 @@ export function SharedNotebookView({
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
         <div className="flex items-start gap-3">
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-secondary text-3xl">
-            {notebook.emoji || "📓"}
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
+            <NotebookText className="size-5" />
           </span>
           <div>
             <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
               Geteiltes Notebook
             </p>
-            <h1 className="mt-1 font-serif text-3xl tracking-tight sm:text-4xl">
+            <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
               {notebook.title}
             </h1>
             {notebook.description ? (

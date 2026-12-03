@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Logo } from "@/components/shell/logo";
 import { Button } from "@/components/ui/button";
 
@@ -10,7 +10,9 @@ export default function NotFound() {
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           404
         </p>
-        <h1 className="mt-2 font-serif text-3xl">Diese Seite gibt es nicht</h1>
+        <h1 className="mt-2 text-3xl font-semibold tracking-[-0.02em]">
+          Diese Seite gibt es nicht
+        </h1>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
           Vielleicht wurde das Notebook gelöscht oder der Freigabelink ist nicht mehr gültig.
         </p>

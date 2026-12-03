@@ -1,4 +1,4 @@
-import { AudioLines, BookOpenCheck, Library, MessagesSquare, Quote, Sparkles } from "lucide-react";
+﻿import { AudioLines, BookOpenCheck, Library, Quote, Sparkles } from "lucide-react";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
 import { Logo } from "@/components/shell/logo";
@@ -23,11 +23,11 @@ export default async function LoginPage() {
 
       <div className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-5 pb-12 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
         <section className="max-w-xl">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-border/80 bg-card/70 px-3 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur">
+          <div className="mb-5 flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <Sparkles className="size-3.5 text-amber-500" />
             Quellengestützte KI für deine Recherche
           </div>
-          <h1 className="text-balance font-serif text-4xl leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+          <h1 className="text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">
             Verstehe deine Quellen.
             <br />
             <span className="text-primary">Stelle bessere Fragen.</span>
@@ -38,39 +38,34 @@ export default async function LoginPage() {
             auf Deutsch.
           </p>
 
-          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+          <div className="mt-8 grid gap-x-6 gap-y-4 sm:grid-cols-2">
             <Feature
-              icon={<Library className="size-4 text-primary" />}
+              icon={<Library className="size-3.5" />}
               title="Quellen bündeln"
               text="PDF, DOCX, TXT, Markdown, Websites, YouTube und Audio."
             />
             <Feature
-              icon={<Quote className="size-4 text-primary" />}
+              icon={<Quote className="size-3.5" />}
               title="Zitate mit Beleg"
               text="Jede Antwort verlinkt auf die konkrete Textstelle."
             />
             <Feature
-              icon={<BookOpenCheck className="size-4 text-primary" />}
+              icon={<BookOpenCheck className="size-3.5" />}
               title="Studio-Ausgaben"
               text="Übersicht, Lernleitfaden, FAQ, Zeitstrahl und Briefing."
             />
             <Feature
-              icon={<AudioLines className="size-4 text-primary" />}
+              icon={<AudioLines className="size-3.5" />}
               title="Audio-Übersicht"
               text="Podcast-Skript mit zwei Stimmen aus deinen Quellen."
             />
           </div>
-
-          <div className="mt-8 flex items-center gap-3 text-xs text-muted-foreground">
-            <MessagesSquare className="size-4" />
-            <span>Fragen, vergleichen, verstehen – ohne deine Quellen aus der Hand zu geben.</span>
-          </div>
         </section>
 
         <section className="w-full max-w-md justify-self-end">
-          <div className="rounded-3xl border border-border/80 bg-card/90 p-6 shadow-2xl backdrop-blur-md sm:p-8">
+          <div className="rounded-2xl border border-border/80 bg-card/90 p-6 shadow-xl backdrop-blur-md sm:p-7">
             <div className="mb-6 flex flex-col gap-1.5">
-              <h2 className="font-serif text-2xl tracking-tight">Willkommen zurück</h2>
+              <h2 className="text-2xl font-semibold tracking-[-0.02em]">Willkommen zurück</h2>
               <p className="text-sm text-muted-foreground">
                 Wähle, wie du starten möchtest. Du kannst die Sitzung später auf diesem Gerät
                 fortsetzen.
@@ -90,12 +85,14 @@ export default async function LoginPage() {
 
 function Feature({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
   return (
-    <div className="rounded-xl border border-border/70 bg-card/60 p-3.5 backdrop-blur-sm">
-      <div className="mb-1.5 flex items-center gap-2 text-[13px] font-semibold">
+    <div className="flex gap-2.5">
+      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/8 text-primary">
         {icon}
-        {title}
+      </span>
+      <div>
+        <p className="text-[13px] font-semibold">{title}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{text}</p>
       </div>
-      <p className="text-xs leading-relaxed text-muted-foreground">{text}</p>
     </div>
   );
 }

@@ -28,7 +28,6 @@ export default async function NotebookPage({ params }: { params: Promise<{ id: s
       id: notebook.id,
       title: notebook.title,
       description: notebook.description,
-      emoji: notebook.emoji,
       shareToken: notebook.shareToken,
     },
     sources: notebook.sources.map((source) => ({

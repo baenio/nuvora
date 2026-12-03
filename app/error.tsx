@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ export default function ErrorPage({
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-5 px-6 text-center">
       <div>
-        <h1 className="font-serif text-3xl">Etwas ist schiefgelaufen</h1>
+        <h1 className="text-3xl font-semibold tracking-[-0.02em]">Etwas ist schiefgelaufen</h1>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
           Die Seite konnte nicht vollständig geladen werden. Deine Daten sind sicher.
         </p>

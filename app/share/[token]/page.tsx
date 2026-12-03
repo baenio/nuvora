@@ -30,7 +30,6 @@ export default async function SharedNotebookPage({
       notebook={{
         title: notebook.title,
         description: notebook.description,
-        emoji: notebook.emoji,
       }}
       sources={notebook.sources.map((source) => ({
         id: source.id,

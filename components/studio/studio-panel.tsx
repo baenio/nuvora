@@ -4,6 +4,8 @@ import {
   BookOpenCheck,
   BriefcaseBusiness,
   Check,
+  CheckCircle2,
+  ChevronRight,
   Clock3,
   Copy,
   GraduationCap,
@@ -143,12 +145,9 @@ export function StudioPanel({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col border-border bg-sidebar/30">
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-border/70 px-3">
-        <div className="flex items-center gap-2">
-          <BookOpenCheck className="size-4 text-primary" />
-          <h2 className="text-sm font-semibold">Studio</h2>
-        </div>
-        <Badge variant="outline">{outputs.length} Ausgaben</Badge>
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border/70 px-3">
+        <BookOpenCheck className="size-4 text-primary" />
+        <h2 className="text-sm font-semibold">Studio</h2>
       </header>
 
       <Tabs defaultValue="studio" className="flex min-h-0 flex-1 flex-col">
@@ -173,71 +172,81 @@ export function StudioPanel({
         </div>
 
         <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-3">
-          <TabsContent value="studio" className="mt-0 flex flex-col gap-2">
+          <TabsContent value="studio" className="mt-0 flex flex-col">
             {readySources === 0 ? (
-              <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
+              <p className="px-2 pb-1 text-[11px] leading-relaxed text-muted-foreground">
                 Füge mindestens eine fertig verarbeitete Quelle hinzu, um Studio-Ausgaben zu
                 erstellen.
               </p>
             ) : null}
 
-            {STUDIO_ORDER.map((kind) => {
-              const output = outputs.find((entry) => entry.kind === kind);
-              const Icon = STUDIO_ICONS[kind];
-              const isGenerating = generating === kind;
-              return (
-                <article
-                  key={kind}
-                  className="rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/25"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <Icon className="size-4" />
+            <div className="flex flex-col divide-y divide-border/50">
+              {STUDIO_ORDER.map((kind) => {
+                const output = outputs.find((entry) => entry.kind === kind);
+                const Icon = STUDIO_ICONS[kind];
+                const isGenerating = generating === kind;
+                return (
+                  <div key={kind} className="flex items-center gap-2 px-2 py-2.5">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/8 text-primary">
+                      <Icon className="size-3.5" />
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <h3 className="text-[13px] font-semibold">{STUDIO_LABELS[kind]}</h3>
-                        {output ? <Badge variant="success">Erstellt</Badge> : null}
-                      </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                        {STUDIO_DESCRIPTIONS[kind]}
-                      </p>
-                      {output ? (
-                        <p className="mt-1 text-[10px] text-muted-foreground">
-                          Aktualisiert {relativeTime(output.updatedAt)}
-                        </p>
-                      ) : null}
-                      <div className="mt-2 flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (output) {
+                          setSelected(output);
+                        } else {
+                          void generate(kind);
+                        }
+                      }}
+                      disabled={!output && (Boolean(generating) || readySources === 0)}
+                      className="min-w-0 flex-1 text-left disabled:opacity-50"
+                    >
+                      <p className="flex items-center gap-1.5 text-[13px] font-medium">
+                        {STUDIO_LABELS[kind]}
                         {output ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 px-2 text-[11px]"
-                            onClick={() => setSelected(output)}
-                          >
-                            Öffnen
-                          </Button>
+                          <CheckCircle2 className="size-3 text-emerald-600 dark:text-emerald-400" />
                         ) : null}
-                        <Button
-                          size="sm"
-                          variant={output ? "ghost" : "default"}
-                          className="h-7 gap-1 px-2 text-[11px]"
-                          onClick={() => generate(kind)}
-                          disabled={Boolean(generating) || readySources === 0}
-                        >
-                          {isGenerating ? (
-                            <LoaderCircle className="size-3 animate-spin" />
-                          ) : (
-                            <RefreshCw className="size-3" />
-                          )}
-                          {output ? "Neu" : "Erstellen"}
-                        </Button>
-                      </div>
-                    </div>
+                      </p>
+                      <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                        {output
+                          ? `Erstellt ${relativeTime(output.updatedAt)}`
+                          : STUDIO_DESCRIPTIONS[kind]}
+                      </p>
+                    </button>
+                    {output ? (
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        className="size-7 text-muted-foreground"
+                        onClick={() => setSelected(output)}
+                        aria-label={`${STUDIO_LABELS[kind]} öffnen`}
+                        title="Öffnen"
+                      >
+                        <ChevronRight className="size-3.5" />
+                      </Button>
+                    ) : null}
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      className="size-7 text-muted-foreground"
+                      onClick={() => generate(kind)}
+                      disabled={Boolean(generating) || readySources === 0}
+                      aria-label={`${STUDIO_LABELS[kind]} ${output ? "neu erstellen" : "erstellen"}`}
+                      title={output ? "Neu erstellen" : "Erstellen"}
+                    >
+                      {isGenerating ? (
+                        <LoaderCircle className="size-3.5 animate-spin" />
+                      ) : output ? (
+                        <RefreshCw className="size-3.5" />
+                      ) : (
+                        <Sparkles className="size-3.5" />
+                      )}
+                    </Button>
                   </div>
-                </article>
-              );
-            })}
+                );
+              })}
+            </div>
           </TabsContent>
 
           <TabsContent value="notes" className="mt-0">

@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { BookOpenCheck, Library, MessagesSquare, Share2 } from "lucide-react";
+import { BookOpenCheck, Library, Link2, MessagesSquare, NotebookText, Share2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -12,7 +12,6 @@ import type { WorkspaceData, WorkspaceSource } from "@/components/notebooks/type
 import { SourceViewer } from "@/components/sources/source-viewer";
 import { SourcesPanel } from "@/components/sources/sources-panel";
 import { StudioPanel } from "@/components/studio/studio-panel";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ChatCitation } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -165,28 +164,31 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
     <main className="flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden lg:h-dvh">
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-background/90 px-4 backdrop-blur">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-base">
-            {data.notebook.emoji || "📓"}
-          </span>
+          <NotebookText className="size-4 shrink-0 text-primary" />
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-semibold leading-tight">{data.notebook.title}</h1>
+            <h1 className="flex items-center gap-1.5 truncate text-sm font-semibold leading-tight">
+              {data.notebook.title}
+              {data.notebook.shareToken ? (
+                <Link2 className="size-3 shrink-0 text-muted-foreground" aria-label="Geteilt" />
+              ) : null}
+            </h1>
             <p className="text-[10px] text-muted-foreground">
-              {sources.length} {sources.length === 1 ? "Quelle" : "Quellen"} · {readySources} bereit
+              {sources.length} {sources.length === 1 ? "Quelle" : "Quellen"}
+              {sources.some(
+                (source) => source.status === "PENDING" || source.status === "PROCESSING",
+              )
+                ? " · wird verarbeitet"
+                : ""}
             </p>
           </div>
-          {data.notebook.shareToken ? (
-            <Badge variant="outline" className="hidden sm:inline-flex">
-              Geteilt
-            </Badge>
-          ) : null}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <ShareDialog
             notebookId={data.notebook.id}
             initialToken={data.notebook.shareToken}
             trigger={
-              <Button variant="outline" size="sm" className="gap-1.5">
+              <Button variant="ghost" size="sm" className="gap-1.5">
                 <Share2 className="size-3.5" />
                 <span className="hidden sm:inline">Teilen</span>
               </Button>
