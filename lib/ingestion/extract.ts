@@ -434,6 +434,59 @@ async function fetchInnertubePlayer(videoId: string): Promise<YouTubePlayer | nu
     return null;
   }
 }
+function cleanJinaText(value: string): string {
+  return value
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/#[\p{L}\p{N}_]+/gu, "")
+    .replace(/…more[\s\S]*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function fetchJinaVideo(
+  videoId: string,
+): Promise<{ title: string | null; description: string } | null> {
+  try {
+    const target = `https://www.youtube.com/watch?v=${videoId}`;
+    const response = await fetch(`https://r.jina.ai/${target}`, {
+      headers: {
+        "user-agent": YOUTUBE_HEADERS["user-agent"],
+        accept: "text/plain",
+        "x-respond-with": "markdown",
+      },
+      signal: AbortSignal.timeout(30_000),
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const text = await response.text();
+    const titleMatch = text.match(/^Title:\s*(.+)$/m);
+    const contentIndex = text.indexOf("Markdown Content:");
+    const content = contentIndex >= 0 ? text.slice(contentIndex) : text;
+    const viewsIndex = content.indexOf("views •");
+    let descriptionBlock = viewsIndex >= 0 ? content.slice(viewsIndex) : content;
+
+    const firstNewline = descriptionBlock.indexOf("\n");
+    if (firstNewline >= 0) {
+      descriptionBlock = descriptionBlock.slice(firstNewline + 1);
+    }
+
+    const stopMatch = descriptionBlock.search(/\n\s*(?:Transcript|Show transcript|…more|more)\b/i);
+    if (stopMatch >= 0) {
+      descriptionBlock = descriptionBlock.slice(0, stopMatch);
+    }
+
+    const description = cleanJinaText(descriptionBlock).slice(0, 5_000);
+    return {
+      title: titleMatch?.[1]?.trim() ?? null,
+      description,
+    };
+  } catch {
+    return null;
+  }
+}
 export async function extractYouTube(input: string): Promise<ExtractedDocument> {
   const videoId = parseYouTubeId(input);
   if (!videoId) {
@@ -446,23 +499,25 @@ export async function extractYouTube(input: string): Promise<ExtractedDocument> 
   watchUrl.searchParams.set("gl", "DE");
   watchUrl.searchParams.set("bpctr", "9999999999");
 
-  const response = await fetch(watchUrl, {
-    headers: YOUTUBE_HEADERS,
-    signal: AbortSignal.timeout(25_000),
-  });
-
-  if (!response.ok) {
-    throw new Error("Das YouTube-Video konnte nicht geladen werden.");
+  let html = "";
+  try {
+    const response = await fetch(watchUrl, {
+      headers: YOUTUBE_HEADERS,
+      signal: AbortSignal.timeout(25_000),
+    });
+    if (response.ok) {
+      html = await response.text();
+    }
+  } catch {
+    html = "";
   }
-
-  const html = await response.text();
   const parsedPlayer = youtubePlayerSchema.safeParse(
     extractJsonAfter(html, "ytInitialPlayerResponse"),
   );
   const player = parsedPlayer.success ? parsedPlayer.data : {};
   const innertubePlayer = await fetchInnertubePlayer(videoId);
 
-  const title =
+  let title =
     player.videoDetails?.title?.trim() ||
     innertubePlayer?.videoDetails?.title?.trim() ||
     (await fetchYouTubeTitle(videoId));
@@ -493,6 +548,15 @@ export async function extractYouTube(input: string): Promise<ExtractedDocument> 
         .split(/\n{2,}/)
         .map((paragraph) => paragraph.trim())
         .filter(Boolean);
+    }
+  }
+
+  if (lines.length === 0) {
+    const jina = await fetchJinaVideo(videoId);
+    if (jina?.description && jina.description.length >= 60) {
+      source = "description";
+      lines = [jina.description];
+      title = title || jina.title;
     }
   }
 
