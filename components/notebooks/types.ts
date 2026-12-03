@@ -1,4 +1,4 @@
-import type { GeneratedAudioScript } from "@/lib/audio-schema";
+﻿import type { GeneratedAudioScript } from "@/lib/audio-schema";
 import type { MindMapData } from "@/lib/mindmap-schema";
 import type { ChatCitation, ChatUiMessage } from "@/lib/types";
 import type { StudioKind } from "@/zenstack/models";
@@ -60,6 +60,7 @@ export type WorkspaceDiscovery = {
 };
 
 export type WorkspaceData = {
+  notebooks: Array<{ id: string; title: string }>;
   notebook: {
     id: string;
     title: string;

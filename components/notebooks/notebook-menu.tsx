@@ -1,10 +1,11 @@
-"use client";
+﻿"use client";
 
-import { Link2, LoaderCircle, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { LoaderCircle, MoreHorizontal, Pencil, Share2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { createShareLink, deleteNotebook, renameNotebook } from "@/app/actions/notebooks";
+import { deleteNotebook, renameNotebook } from "@/app/actions/notebooks";
+import { ShareDialog } from "@/components/notebooks/share-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,17 +38,20 @@ import { Label } from "@/components/ui/label";
 export function NotebookMenu({
   notebookId,
   title,
+  shareToken = null,
   redirectAfterDelete = false,
   align = "end",
 }: {
   notebookId: string;
   title: string;
+  shareToken?: string | null;
   redirectAfterDelete?: boolean;
   align?: "start" | "end";
 }) {
   const router = useRouter();
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [nextTitle, setNextTitle] = useState(title);
   const [isPending, startTransition] = useTransition();
 
@@ -80,23 +84,6 @@ export function NotebookMenu({
     });
   }
 
-  function handleShare() {
-    startTransition(async () => {
-      const result = await createShareLink(notebookId);
-      if (!result.ok) {
-        toast.error(result.error);
-        return;
-      }
-      const url = `${window.location.origin}/share/${result.token}`;
-      try {
-        await navigator.clipboard.writeText(url);
-        toast.success("Freigabelink kopiert");
-      } catch {
-        toast.success("Freigabelink erstellt", { description: url });
-      }
-    });
-  }
-
   return (
     <>
       <DropdownMenu>
@@ -111,6 +98,10 @@ export function NotebookMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align={align} onClick={(event) => event.stopPropagation()}>
+          <DropdownMenuItem onSelect={() => setShareOpen(true)}>
+            <Share2 className="size-4" />
+            Teilen
+          </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => {
               setNextTitle(title);
@@ -119,10 +110,6 @@ export function NotebookMenu({
           >
             <Pencil className="size-4" />
             Umbenennen
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={handleShare}>
-            <Link2 className="size-4" />
-            Freigabelink kopieren
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -188,6 +175,13 @@ export function NotebookMenu({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ShareDialog
+        notebookId={notebookId}
+        initialToken={shareToken}
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+      />
     </>
   );
 }

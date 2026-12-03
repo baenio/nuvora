@@ -14,6 +14,7 @@ import {
   StickyNote,
   Trash2,
   Video,
+  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -100,6 +101,7 @@ export function SourcesPanel({
   const [deleteTarget, setDeleteTarget] = useState<WorkspaceSource | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const allSelected =
     sources.length > 0 && sources.every((source) => selectedIds.includes(source.id));
   const normalizedQuery = query.trim().toLowerCase();
@@ -141,39 +143,69 @@ export function SourcesPanel({
   }
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-sidebar/40">
+    <section className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-sidebar/40">
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-border/70 px-3">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">Quellen</h2>
           <Badge variant="secondary">{sources.length}</Badge>
         </div>
-        <AddSourceDialog
-          notebookId={notebookId}
-          trigger={
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label="Quelle hinzufügen"
-              title="Quelle hinzufügen"
-            >
-              <Plus className="size-4" />
-            </Button>
-          }
-        />
-      </header>
-
-      <div className="border-b border-border/60 px-3 py-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Quellen durchsuchen"
+        <div className="flex items-center gap-0.5">
+          <Button
+            size="icon-sm"
+            variant="ghost"
             aria-label="Quellen durchsuchen"
-            className="h-8 pl-8 text-xs"
+            title="Quellen durchsuchen"
+            onClick={() => {
+              setSearchOpen((open) => !open);
+              if (searchOpen) {
+                setQuery("");
+              }
+            }}
+          >
+            <Search className="size-4" />
+          </Button>
+          <AddSourceDialog
+            notebookId={notebookId}
+            trigger={
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label="Quelle hinzufügen"
+                title="Quelle hinzufügen"
+              >
+                <Plus className="size-4" />
+              </Button>
+            }
           />
         </div>
-      </div>
+      </header>
+
+      {searchOpen ? (
+        <div className="absolute left-3 right-3 top-12 z-20">
+          <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-1.5 shadow-xl">
+            <Search className="size-3.5 shrink-0 text-muted-foreground" />
+            <Input
+              autoFocus
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Quellen durchsuchen"
+              aria-label="Quellen durchsuchen"
+              className="h-7 border-0 bg-transparent p-0 text-xs shadow-none focus-visible:ring-0"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setSearchOpen(false);
+                setQuery("");
+              }}
+              className="rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+              aria-label="Suche schließen"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="flex items-center justify-between border-b border-border/60 px-3 py-1.5">
         <label

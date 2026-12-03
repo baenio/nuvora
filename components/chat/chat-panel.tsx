@@ -247,20 +247,13 @@ export function ChatPanel({
   );
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-border/70 px-4">
-        <div className="flex items-center gap-2">
-          <MessagesSquare className="size-4 text-primary" />
-          <h2 className="text-sm font-semibold">Chat</h2>
-        </div>
-        <span className="text-[11px] text-muted-foreground">
-          {selectedSourceIds.length > 0
-            ? `${selectedSourceIds.length} ${selectedSourceIds.length === 1 ? "Quelle" : "Quellen"}`
-            : "Keine Quelle ausgewählt"}
-        </span>
+    <section className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border/70 px-4">
+        <MessagesSquare className="size-4 text-primary" />
+        <h2 className="text-sm font-semibold">Chat</h2>
       </header>
 
-      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-4 pb-36 pt-5 sm:px-6">
         {messages.length === 0 ? (
           <EmptyChat onPick={send} />
         ) : (
@@ -273,14 +266,14 @@ export function ChatPanel({
         )}
       </div>
 
-      <div className="shrink-0 border-t border-border/70 bg-background/95 px-3 py-3 sm:px-4">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-background via-background/90 to-transparent px-3 pb-3 pt-10 sm:px-6">
         {selectedSourceIds.length === 0 ? (
-          <p className="mb-2 px-1 text-[11px] text-muted-foreground">
+          <p className="mb-1.5 text-center text-[11px] text-muted-foreground">
             Wähle links mindestens eine Quelle aus, damit Antworten belegt werden können.
           </p>
         ) : null}
 
-        <div className="relative rounded-2xl border border-border bg-card p-2 shadow-sm transition-shadow focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
+        <div className="pointer-events-auto mx-auto flex max-w-3xl items-end gap-1.5 rounded-2xl border border-border/80 bg-card/95 p-1.5 pl-3.5 shadow-xl backdrop-blur">
           <Textarea
             id="chat-composer"
             value={composer}
@@ -292,36 +285,33 @@ export function ChatPanel({
               }
             }}
             placeholder="Frage zu deinen Quellen …"
-            className="max-h-40 min-h-14 resize-none border-0 bg-transparent px-2 py-1.5 shadow-none focus-visible:ring-0"
-            rows={2}
+            className="max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-2 text-sm shadow-none focus-visible:ring-0"
+            rows={1}
             disabled={isStreaming}
           />
-          <div className="flex items-center justify-between gap-2 px-1 pb-0.5 pt-1">
-            <span className="text-[10px] text-muted-foreground">
-              Enter senden · Shift+Enter für eine neue Zeile
-            </span>
-            {isStreaming ? (
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="secondary"
-                aria-label="Antwort stoppen"
-                onClick={() => abortRef.current?.abort()}
-              >
-                <Square className="size-3.5" />
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                size="icon-sm"
-                aria-label="Frage senden"
-                onClick={() => void send(composer)}
-                disabled={composer.trim().length === 0}
-              >
-                <Send className="size-4" />
-              </Button>
-            )}
-          </div>
+          {isStreaming ? (
+            <Button
+              type="button"
+              size="icon"
+              variant="secondary"
+              className="size-9 shrink-0 rounded-full"
+              aria-label="Antwort stoppen"
+              onClick={() => abortRef.current?.abort()}
+            >
+              <Square className="size-3.5" />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="icon"
+              className="size-9 shrink-0 rounded-full"
+              aria-label="Frage senden"
+              onClick={() => void send(composer)}
+              disabled={composer.trim().length === 0}
+            >
+              <Send className="size-4" />
+            </Button>
+          )}
         </div>
       </div>
     </section>

@@ -1,4 +1,4 @@
-import { FileText, Link2, NotebookText } from "lucide-react";
+﻿import { FileText, Link2, NotebookText } from "lucide-react";
 import Link from "next/link";
 import { relativeTime } from "@/lib/utils";
 import { NotebookMenu } from "./notebook-menu";
@@ -10,6 +10,7 @@ export type NotebookCardData = {
   sourceCount: number;
   updatedAt: string;
   shared: boolean;
+  shareToken: string | null;
 };
 
 export function NotebookCard({ notebook }: { notebook: NotebookCardData }) {
@@ -47,7 +48,11 @@ export function NotebookCard({ notebook }: { notebook: NotebookCardData }) {
       </Link>
 
       <div className="absolute right-2 top-2">
-        <NotebookMenu notebookId={notebook.id} title={notebook.title} />
+        <NotebookMenu
+          notebookId={notebook.id}
+          title={notebook.title}
+          shareToken={notebook.shareToken}
+        />
       </div>
     </div>
   );

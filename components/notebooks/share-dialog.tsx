@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Check, Copy, Link2, LoaderCircle, Share2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -20,13 +20,19 @@ export function ShareDialog({
   notebookId,
   initialToken,
   trigger,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   notebookId: string;
   initialToken: string | null;
   trigger?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   const [token, setToken] = useState(initialToken);
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
@@ -82,14 +88,16 @@ export function ShareDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? (
+      {trigger ? (
+        <DialogTrigger asChild>{trigger}</DialogTrigger>
+      ) : controlledOpen === undefined ? (
+        <DialogTrigger asChild>
           <Button variant="outline" size="sm" className="gap-1.5">
             <Share2 className="size-3.5" />
             Teilen
           </Button>
-        )}
-      </DialogTrigger>
+        </DialogTrigger>
+      ) : null}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Notebook teilen</DialogTitle>

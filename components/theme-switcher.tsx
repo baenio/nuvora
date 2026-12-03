@@ -2,42 +2,40 @@
 
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
-const OPTIONS = [
-  { value: "system", label: "Systemdesign", icon: Monitor },
-  { value: "light", label: "Helles Design", icon: Sun },
-  { value: "dark", label: "Dunkles Design", icon: Moon },
-] as const;
+const ORDER = ["system", "dark", "light"] as const;
+
+const LABELS = {
+  system: "System",
+  dark: "Dunkel",
+  light: "Hell",
+} as const;
+
+const ICONS = {
+  system: Monitor,
+  dark: Moon,
+  light: Sun,
+} as const;
 
 export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme();
+  const current = ORDER.includes((theme ?? "system") as (typeof ORDER)[number])
+    ? ((theme ?? "system") as (typeof ORDER)[number])
+    : "system";
+  const Icon = ICONS[current];
+  const next = ORDER[(ORDER.indexOf(current) + 1) % ORDER.length];
 
   return (
-    <fieldset className="flex items-center gap-0.5 rounded-lg border border-border/80 bg-card/60 p-0.5">
-      <legend className="sr-only">Design auswählen</legend>
-      {OPTIONS.map((option) => {
-        const Icon = option.icon;
-        const active = theme === option.value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => setTheme(option.value)}
-            aria-label={option.label}
-            title={option.label}
-            aria-pressed={active}
-            className={cn(
-              "flex size-7 items-center justify-center rounded-md transition-colors",
-              active
-                ? "bg-secondary text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Icon className="size-3.5" />
-          </button>
-        );
-      })}
-    </fieldset>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      onClick={() => setTheme(next)}
+      aria-label={`Design: ${LABELS[current]}. Klicken für ${LABELS[next]}.`}
+      title={`Design: ${LABELS[current]} → ${LABELS[next]}`}
+    >
+      <Icon className="size-4" />
+    </Button>
   );
 }

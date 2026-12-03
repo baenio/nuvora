@@ -3,11 +3,11 @@
 import {
   ArrowLeft,
   BookOpenCheck,
+  Check,
+  ChevronsUpDown,
   Library,
-  Link2,
   MessagesSquare,
-  NotebookText,
-  Share2,
+  Plus,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,14 +15,22 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { ChatPanel } from "@/components/chat/chat-panel";
+import { NewNotebookDialog } from "@/components/notebooks/new-notebook-dialog";
 import { NotebookMenu } from "@/components/notebooks/notebook-menu";
-import { ShareDialog } from "@/components/notebooks/share-dialog";
 import type { WorkspaceData, WorkspaceSource } from "@/components/notebooks/types";
 import { SourceViewer } from "@/components/sources/source-viewer";
 import { SourcesPanel } from "@/components/sources/sources-panel";
 import { StudioPanel } from "@/components/studio/studio-panel";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { ChatCitation } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -174,48 +182,61 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
   return (
     <main className="flex h-dvh flex-col overflow-hidden">
       <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/90 px-3 backdrop-blur sm:px-4">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-1">
           <Button asChild variant="ghost" size="icon-sm" aria-label="Zurück zu den Notebooks">
             <Link href="/notebooks">
               <ArrowLeft className="size-4" />
             </Link>
           </Button>
-          <NotebookText className="hidden size-4 shrink-0 text-primary sm:block" />
-          <div className="min-w-0">
-            <h1 className="flex items-center gap-1.5 truncate text-sm font-semibold leading-tight">
-              {data.notebook.title}
-              {data.notebook.shareToken ? (
-                <Link2 className="size-3 shrink-0 text-muted-foreground" aria-label="Geteilt" />
-              ) : null}
-            </h1>
-            <p className="text-[10px] text-muted-foreground">
-              {sources.length} {sources.length === 1 ? "Quelle" : "Quellen"}
-              {sources.some(
-                (source) => source.status === "PENDING" || source.status === "PROCESSING",
-              )
-                ? " · wird verarbeitet"
-                : ""}
-            </p>
-          </div>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-secondary"
+              >
+                <span className="max-w-[38vw] truncate text-sm font-semibold sm:max-w-[320px]">
+                  {data.notebook.title}
+                </span>
+                <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64">
+              <DropdownMenuLabel>Notebook wechseln</DropdownMenuLabel>
+              {data.notebooks.map((notebook) => (
+                <DropdownMenuItem key={notebook.id} asChild>
+                  <Link href={`/notebooks/${notebook.id}`} className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate">{notebook.title}</span>
+                    {notebook.id === data.notebook.id ? (
+                      <Check className="size-3.5 shrink-0 text-primary" />
+                    ) : null}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/notebooks">Alle Notebooks</Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <ThemeSwitcher />
-          <ShareDialog
-            notebookId={data.notebook.id}
-            initialToken={data.notebook.shareToken}
+        <div className="flex items-center gap-1">
+          <NewNotebookDialog
             trigger={
               <Button variant="ghost" size="sm" className="gap-1.5">
-                <Share2 className="size-3.5" />
-                <span className="hidden sm:inline">Teilen</span>
+                <Plus className="size-4" />
+                <span className="hidden sm:inline">Neues Notebook</span>
               </Button>
             }
           />
           <NotebookMenu
             notebookId={data.notebook.id}
             title={data.notebook.title}
+            shareToken={data.notebook.shareToken}
             redirectAfterDelete
           />
+          <ThemeSwitcher />
         </div>
       </header>
 

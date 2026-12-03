@@ -4,7 +4,7 @@ import type { WorkspaceData } from "@/components/notebooks/types";
 import { storedAudioScriptSchema } from "@/lib/audio-schema";
 import { requirePageUser } from "@/lib/auth/guards";
 import { mindMapDataSchema } from "@/lib/mindmap-schema";
-import { getNotebookDetail } from "@/lib/notebooks";
+import { getNotebookDetail, listNotebooks } from "@/lib/notebooks";
 import { idParamSchema } from "@/lib/validation";
 
 export default async function NotebookPage({ params }: { params: Promise<{ id: string }> }) {
@@ -15,7 +15,10 @@ export default async function NotebookPage({ params }: { params: Promise<{ id: s
   }
 
   const user = await requirePageUser();
-  const notebook = await getNotebookDetail(user, parsedId.data);
+  const [notebook, allNotebooks] = await Promise.all([
+    getNotebookDetail(user, parsedId.data),
+    listNotebooks(user),
+  ]);
 
   if (!notebook) {
     notFound();
@@ -24,6 +27,7 @@ export default async function NotebookPage({ params }: { params: Promise<{ id: s
   const mindMap = notebook.mindMap ? mindMapDataSchema.safeParse(notebook.mindMap.data) : null;
 
   const data: WorkspaceData = {
+    notebooks: allNotebooks.map((entry) => ({ id: entry.id, title: entry.title })),
     notebook: {
       id: notebook.id,
       title: notebook.title,
