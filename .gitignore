@@ -1,0 +1,17 @@
+﻿node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+.env
+.env.local
+.env*.local
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+zenstack/migrations/dev.db*

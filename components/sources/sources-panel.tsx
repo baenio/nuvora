@@ -1,0 +1,302 @@
+﻿"use client";
+
+import {
+  AlertCircle,
+  CheckCircle2,
+  File,
+  FileText,
+  Globe2,
+  LoaderCircle,
+  Mic,
+  MoreHorizontal,
+  RefreshCw,
+  StickyNote,
+  Trash2,
+  Video,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+import { deleteSource } from "@/app/actions/notebooks";
+import type { WorkspaceSource } from "@/components/notebooks/types";
+import { AddSourceDialog } from "@/components/sources/add-source-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+function sourceIcon(kind: string) {
+  const className = "size-3.5";
+  switch (kind) {
+    case "URL":
+      return <Globe2 className={className} />;
+    case "YOUTUBE":
+      return <Video className={className} />;
+    case "AUDIO":
+      return <Mic className={className} />;
+    case "NOTE":
+      return <StickyNote className={className} />;
+    case "PDF":
+      return <FileText className={className} />;
+    default:
+      return <File className={className} />;
+  }
+}
+
+function sourceKindLabel(kind: string): string {
+  const labels: Record<string, string> = {
+    PDF: "PDF",
+    DOCX: "DOCX",
+    TXT: "Text",
+    MARKDOWN: "Markdown",
+    TEXT: "Text",
+    URL: "Web",
+    YOUTUBE: "YouTube",
+    AUDIO: "Audio",
+    NOTE: "Notiz",
+  };
+  return labels[kind] ?? kind;
+}
+
+export function SourcesPanel({
+  notebookId,
+  sources,
+  selectedIds,
+  onToggle,
+  onToggleAll,
+  onOpenSource,
+}: {
+  notebookId: string;
+  sources: WorkspaceSource[];
+  selectedIds: string[];
+  onToggle: (sourceId: string) => void;
+  onToggleAll: (selected: boolean) => void;
+  onOpenSource: (source: WorkspaceSource) => void;
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [deleteTarget, setDeleteTarget] = useState<WorkspaceSource | null>(null);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+  const allSelected =
+    sources.length > 0 && sources.every((source) => selectedIds.includes(source.id));
+
+  function retry(source: WorkspaceSource) {
+    setRetryingId(source.id);
+    void fetch(`/api/sources/${source.id}/retry`, { method: "POST" })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error("Die Quelle konnte nicht erneut verarbeitet werden.");
+        }
+        toast.success("Verarbeitung neu gestartet");
+        router.refresh();
+      })
+      .catch((error: unknown) => {
+        toast.error(error instanceof Error ? error.message : "Unbekannter Fehler.");
+      })
+      .finally(() => setRetryingId(null));
+  }
+
+  function remove() {
+    if (!deleteTarget) {
+      return;
+    }
+    const target = deleteTarget;
+    startTransition(async () => {
+      const result = await deleteSource(target.id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success("Quelle gelöscht");
+      setDeleteTarget(null);
+      router.refresh();
+    });
+  }
+
+  return (
+    <section className="flex min-h-0 flex-1 flex-col border-border bg-sidebar/40">
+      <header className="flex h-12 shrink-0 items-center justify-between border-b border-border/70 px-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold">Quellen</h2>
+          <Badge variant="secondary">{sources.length}</Badge>
+        </div>
+        <AddSourceDialog notebookId={notebookId} />
+      </header>
+
+      <div className="flex items-center justify-between border-b border-border/60 px-3 py-1.5">
+        <label
+          htmlFor="select-all-sources"
+          className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground"
+        >
+          <Checkbox
+            id="select-all-sources"
+            checked={allSelected}
+            onCheckedChange={(checked) => onToggleAll(checked === true)}
+            aria-label="Alle Quellen auswählen"
+          />
+          Alle auswählen
+        </label>
+        <span className="text-[10px] text-muted-foreground">{selectedIds.length} aktiv</span>
+      </div>
+
+      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-2">
+        {sources.length === 0 ? (
+          <div className="mt-4 rounded-xl border border-dashed border-border p-4 text-center">
+            <p className="text-sm font-medium">Noch keine Quellen</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Füge PDFs, Webseiten, YouTube-Videos, Audios oder Text hinzu.
+            </p>
+            <div className="mt-3">
+              <AddSourceDialog
+                notebookId={notebookId}
+                trigger={
+                  <Button size="sm" className="gap-1.5">
+                    Erste Quelle hinzufügen
+                  </Button>
+                }
+              />
+            </div>
+          </div>
+        ) : null}
+
+        <ul className="flex flex-col gap-1">
+          {sources.map((source) => {
+            const isSelected = selectedIds.includes(source.id);
+            const isProcessing = source.status === "PENDING" || source.status === "PROCESSING";
+            return (
+              <li
+                key={source.id}
+                className="group relative rounded-xl border border-transparent transition-colors hover:border-border hover:bg-card"
+              >
+                <div className="flex items-start gap-2 p-2.5">
+                  <Checkbox
+                    checked={isSelected}
+                    onCheckedChange={() => onToggle(source.id)}
+                    aria-label={`Quelle ${source.title} auswählen`}
+                    className="mt-0.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onOpenSource(source)}
+                    className="min-w-0 flex-1 text-left"
+                  >
+                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                      {sourceIcon(source.kind)}
+                      <span>{sourceKindLabel(source.kind)}</span>
+                      {source.status === "READY" ? (
+                        <CheckCircle2 className="size-3 text-emerald-600 dark:text-emerald-400" />
+                      ) : null}
+                      {isProcessing ? (
+                        <LoaderCircle className="size-3 animate-spin text-primary" />
+                      ) : null}
+                      {source.status === "ERROR" ? (
+                        <AlertCircle className="size-3 text-destructive" />
+                      ) : null}
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-[13px] font-medium leading-snug text-foreground">
+                      {source.title}
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-muted-foreground">
+                      {source.status === "READY"
+                        ? `${source.wordCount.toLocaleString("de-DE")} Wörter`
+                        : source.status === "ERROR"
+                          ? "Verarbeitung fehlgeschlagen"
+                          : "Wird verarbeitet …"}
+                    </p>
+                  </button>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-7 shrink-0 opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 max-sm:opacity-100"
+                        aria-label="Quellen-Menü"
+                      >
+                        <MoreHorizontal className="size-3.5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {source.status === "ERROR" ? (
+                        <DropdownMenuItem
+                          onSelect={() => retry(source)}
+                          disabled={retryingId === source.id}
+                        >
+                          <RefreshCw className="size-4" />
+                          Erneut verarbeiten
+                        </DropdownMenuItem>
+                      ) : null}
+                      <DropdownMenuItem onSelect={() => onOpenSource(source)}>
+                        <FileText className="size-4" />
+                        Öffnen
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="text-destructive focus:text-destructive"
+                        onSelect={() => setDeleteTarget(source)}
+                      >
+                        <Trash2 className="size-4" />
+                        Löschen
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+
+                {source.status === "ERROR" && source.errorMessage ? (
+                  <p className="mx-2.5 mb-2 rounded-lg bg-destructive/8 px-2 py-1.5 text-[10px] leading-relaxed text-destructive">
+                    {source.errorMessage}
+                  </p>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Quelle löschen?</AlertDialogTitle>
+            <AlertDialogDescription>
+              „{deleteTarget?.title}“ und die zugehörigen Textabschnitte werden entfernt. Zitate in
+              bestehenden Antworten können danach nicht mehr geöffnet werden.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(event) => {
+                event.preventDefault();
+                remove();
+              }}
+              disabled={isPending}
+            >
+              {isPending ? <LoaderCircle className="size-4 animate-spin" /> : null}
+              Löschen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  );
+}

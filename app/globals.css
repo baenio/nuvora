@@ -1,0 +1,293 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-highlight: var(--highlight);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-source-serif);
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: oklch(0.982 0.005 85);
+  --foreground: oklch(0.245 0.018 75);
+  --card: oklch(0.995 0.002 85);
+  --card-foreground: oklch(0.245 0.018 75);
+  --popover: oklch(0.995 0.002 85);
+  --popover-foreground: oklch(0.245 0.018 75);
+  --primary: oklch(0.43 0.115 255);
+  --primary-foreground: oklch(0.99 0.002 85);
+  --secondary: oklch(0.952 0.013 85);
+  --secondary-foreground: oklch(0.31 0.02 75);
+  --muted: oklch(0.958 0.01 85);
+  --muted-foreground: oklch(0.515 0.02 75);
+  --accent: oklch(0.93 0.032 75);
+  --accent-foreground: oklch(0.315 0.03 65);
+  --destructive: oklch(0.58 0.2 25);
+  --destructive-foreground: oklch(0.99 0.002 85);
+  --border: oklch(0.895 0.012 85);
+  --input: oklch(0.895 0.012 85);
+  --ring: oklch(0.55 0.12 255);
+  --sidebar: oklch(0.965 0.009 85);
+  --sidebar-foreground: oklch(0.3 0.02 75);
+  --sidebar-border: oklch(0.9 0.012 85);
+  --highlight: oklch(0.92 0.09 90);
+}
+
+.dark {
+  --background: oklch(0.17 0.012 75);
+  --foreground: oklch(0.935 0.008 85);
+  --card: oklch(0.212 0.012 75);
+  --card-foreground: oklch(0.935 0.008 85);
+  --popover: oklch(0.222 0.012 75);
+  --popover-foreground: oklch(0.935 0.008 85);
+  --primary: oklch(0.76 0.105 250);
+  --primary-foreground: oklch(0.17 0.012 75);
+  --secondary: oklch(0.258 0.012 75);
+  --secondary-foreground: oklch(0.915 0.008 85);
+  --muted: oklch(0.248 0.011 75);
+  --muted-foreground: oklch(0.71 0.012 85);
+  --accent: oklch(0.31 0.035 80);
+  --accent-foreground: oklch(0.93 0.02 85);
+  --destructive: oklch(0.63 0.19 25);
+  --destructive-foreground: oklch(0.17 0.012 75);
+  --border: oklch(0.305 0.012 75);
+  --input: oklch(0.32 0.012 75);
+  --ring: oklch(0.66 0.1 250);
+  --sidebar: oklch(0.152 0.01 75);
+  --sidebar-foreground: oklch(0.885 0.008 85);
+  --sidebar-border: oklch(0.28 0.012 75);
+  --highlight: oklch(0.42 0.08 85);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--highlight);
+    color: var(--foreground);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-source-serif), ui-serif, Georgia, serif;
+    letter-spacing: -0.015em;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: var(--border);
+  }
+
+  .paper-shadow {
+    box-shadow:
+      0 1px 2px oklch(0.2 0.02 75 / 0.05),
+      0 12px 32px -18px oklch(0.2 0.02 75 / 0.22);
+  }
+
+  .notebook-lines {
+    background-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 31px,
+      oklch(0.5 0.03 85 / 0.09) 32px
+    );
+    background-size: 100% 32px;
+  }
+
+  .citation-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 0.3rem;
+    margin: 0 0.08rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in oklab, var(--primary) 28%, transparent);
+    background: color-mix(in oklab, var(--primary) 10%, transparent);
+    color: var(--primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: 0.08em;
+    text-decoration: none;
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .citation-mark:hover {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .chat-prose {
+    font-size: 0.95rem;
+    line-height: 1.75;
+  }
+
+  .chat-prose > * + * {
+    margin-top: 0.8em;
+  }
+
+  .chat-prose h1,
+  .chat-prose h2,
+  .chat-prose h3 {
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 650;
+    line-height: 1.35;
+    margin-top: 1.25em;
+  }
+
+  .chat-prose h1 {
+    font-size: 1.25rem;
+  }
+
+  .chat-prose h2 {
+    font-size: 1.1rem;
+  }
+
+  .chat-prose h3 {
+    font-size: 1rem;
+  }
+
+  .chat-prose ul,
+  .chat-prose ol {
+    padding-left: 1.35rem;
+  }
+
+  .chat-prose ul {
+    list-style: disc;
+  }
+
+  .chat-prose ol {
+    list-style: decimal;
+  }
+
+  .chat-prose li + li {
+    margin-top: 0.25rem;
+  }
+
+  .chat-prose blockquote {
+    border-left: 3px solid var(--border);
+    padding-left: 0.85rem;
+    color: var(--muted-foreground);
+  }
+
+  .chat-prose code {
+    border-radius: 0.3rem;
+    background: var(--muted);
+    padding: 0.1rem 0.3rem;
+    font-size: 0.86em;
+  }
+
+  .chat-prose pre {
+    overflow-x: auto;
+    border-radius: 0.65rem;
+    background: var(--muted);
+    padding: 0.8rem;
+  }
+
+  .chat-prose pre code {
+    background: transparent;
+    padding: 0;
+  }
+
+  .chat-prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  .chat-prose th,
+  .chat-prose td {
+    border: 1px solid var(--border);
+    padding: 0.4rem 0.55rem;
+    text-align: left;
+  }
+
+  .chat-prose a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 1.8s ease-in-out infinite;
+}

@@ -1,0 +1,263 @@
+﻿datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL_UNPOOLED")
+}
+
+plugin policy {
+    provider = "@zenstackhq/plugin-policy"
+}
+
+type Auth {
+    id         String?
+    role       String?
+    shareToken String?
+    @@auth
+}
+
+enum UserKind {
+    DEMO
+    ANONYMOUS
+}
+
+enum SourceKind {
+    PDF
+    DOCX
+    TXT
+    MARKDOWN
+    TEXT
+    URL
+    YOUTUBE
+    AUDIO
+    NOTE
+}
+
+enum SourceStatus {
+    PENDING
+    PROCESSING
+    READY
+    ERROR
+}
+
+enum MessageRole {
+    USER
+    ASSISTANT
+}
+
+enum StudioKind {
+    SUMMARY
+    STUDY_GUIDE
+    FAQ
+    TIMELINE
+    BRIEFING
+    TOC
+}
+
+enum AudioStatus {
+    DRAFT
+    GENERATING
+    READY
+    ERROR
+}
+
+model User {
+    id          String     @id @default(cuid())
+    kind        UserKind
+    displayName String
+    createdAt   DateTime   @default(now())
+    updatedAt   DateTime   @updatedAt
+    sessions    Session[]
+    notebooks   Notebook[]
+
+    @@allow("read,update", auth().id != null && auth().id == id)
+}
+
+model Session {
+    id           String    @id @default(cuid())
+    user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+    userId       String
+    tokenHash    String    @unique
+    createdAt    DateTime  @default(now())
+    lastUsedAt   DateTime  @default(now())
+    expiresAt    DateTime
+    revokedAt    DateTime?
+    userAgent    String?
+    ipHash       String?
+
+    @@index([userId])
+    @@deny("all", true)
+}
+
+model Notebook {
+    id          String          @id @default(cuid())
+    owner       User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+    ownerId     String
+    title       String          @length(1, 160)
+    description String?
+    emoji       String          @default("📓")
+    shareToken  String?         @unique
+    createdAt   DateTime        @default(now())
+    updatedAt   DateTime        @updatedAt
+    sources     Source[]
+    chunks      Chunk[]
+    messages    ChatMessage[]
+    notes       Note[]
+    outputs     StudioOutput[]
+    audio       AudioOverview[]
+    mindMap     MindMap?
+    discoveries Discovery[]
+
+    @@index([ownerId, updatedAt])
+    @@allow("all", auth().id != null && auth().id == ownerId)
+    @@allow("read", auth().shareToken != null && shareToken != null && auth().shareToken == shareToken)
+}
+
+model Source {
+    id           String       @id @default(cuid())
+    notebook     Notebook     @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+    notebookId   String
+    kind         SourceKind
+    status       SourceStatus @default(PENDING)
+    title        String       @length(1, 300)
+    originalUrl  String?
+    blobUrl      String?
+    mimeType     String?
+    fileName     String?
+    fileSize     Int?
+    content      String       @default("")
+    summary      String?
+    wordCount    Int          @default(0)
+    errorMessage String?
+    metadata     Json?
+    createdAt    DateTime     @default(now())
+    updatedAt    DateTime     @updatedAt
+    chunks       Chunk[]
+    citations    Citation[]
+
+    @@index([notebookId, createdAt])
+    @@allow("all", auth().id != null && notebook.ownerId == auth().id)
+    @@allow("read", auth().shareToken != null && notebook.shareToken != null && auth().shareToken == notebook.shareToken)
+}
+
+model Chunk {
+    id             String     @id @default(cuid())
+    source         Source     @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+    sourceId       String
+    notebook       Notebook   @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+    notebookId     String
+    index          Int
+    content        String
+    startOffset    Int
+    endOffset      Int
+    page           Int?
+    tokenCount     Int        @default(0)
+    embedding      Float[]
+    embeddingModel String     @default("local-hash-1024")
+    createdAt      DateTime   @default(now())
+    citations      Citation[]
+
+    @@unique([sourceId, index])
+    @@index([notebookId])
+    @@allow("all", auth().id != null && source.notebook.ownerId == auth().id)
+    @@allow("read", auth().shareToken != null && source.notebook.shareToken != null && auth().shareToken == source.notebook.shareToken)
+}
+
+model ChatMessage {
+    id          String     @id @default(cuid())
+    notebook    Notebook   @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+    notebookId  String
+    role        MessageRole
+    content     String
+    sourceIds   String[]
+    suggestions String[]
+    createdAt   DateTime   @default(now())
+    citations   Citation[]
+
+    @@index([notebookId, createdAt])
+    @@allow("all", auth().id != null && notebook.ownerId == auth().id)
+}
+
+model Citation {
+    id        String      @id @default(cuid())
+    message   ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+    messageId String
+    chunk     Chunk       @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+    chunkId   String
+    source    Source      @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+    sourceId  String
+    marker    Int
+    quote     String
+    createdAt DateTime    @default(now())
+
+    @@index([messageId])
+    @@allow("all", auth().id != null && message.notebook.ownerId == auth().id)
+}
+
+model Note {
+    id         String   @id @default(cuid())
+    notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+    notebookId String
+    title      String   @length(1, 200)
+    content    String
+    pinned     Boolean  @default(false)
+    createdAt  DateTime @default(now())
+    updatedAt  DateTime @updatedAt
+
+    @@index([notebookId, pinned, updatedAt])
+    @@allow("all", auth().id != null && notebook.ownerId == auth().id)
+}
+
+model StudioOutput {
+    id         String     @id @default(cuid())
+    notebook   Notebook   @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+    notebookId String
+    kind       StudioKind
+    title      String
+    content    String
+    createdAt  DateTime   @default(now())
+    updatedAt  DateTime   @updatedAt
+
+    @@index([notebookId, kind])
+    @@allow("all", auth().id != null && notebook.ownerId == auth().id)
+    @@allow("read", auth().shareToken != null && notebook.shareToken != null && auth().shareToken == notebook.shareToken)
+}
+
+model AudioOverview {
+    id         String      @id @default(cuid())
+    notebook   Notebook    @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+    notebookId String
+    title      String
+    status     AudioStatus @default(DRAFT)
+    script     Json?
+    error      String?
+    createdAt  DateTime    @default(now())
+    updatedAt  DateTime    @updatedAt
+
+    @@index([notebookId, createdAt])
+    @@allow("all", auth().id != null && notebook.ownerId == auth().id)
+}
+
+model MindMap {
+    id         String   @id @default(cuid())
+    notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+    notebookId String   @unique
+    data       Json
+    createdAt  DateTime @default(now())
+    updatedAt  DateTime @updatedAt
+
+    @@allow("all", auth().id != null && notebook.ownerId == auth().id)
+}
+
+model Discovery {
+    id         String   @id @default(cuid())
+    notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+    notebookId String
+    title      String
+    url        String
+    reason     String
+    kind       String   @default("WEB")
+    createdAt  DateTime @default(now())
+
+    @@index([notebookId, createdAt])
+    @@allow("all", auth().id != null && notebook.ownerId == auth().id)
+}
+
