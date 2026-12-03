@@ -397,6 +397,43 @@ function pickCaptionTrack(player: YouTubePlayer): YouTubeCaptionTrack | null {
   return german ?? tracks[0] ?? null;
 }
 
+async function fetchInnertubePlayer(videoId: string): Promise<YouTubePlayer | null> {
+  try {
+    const response = await fetch(
+      "https://www.youtube.com/youtubei/v1/player?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8&prettyPrint=false",
+      {
+        method: "POST",
+        headers: {
+          ...YOUTUBE_HEADERS,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          context: {
+            client: {
+              clientName: "WEB",
+              clientVersion: "2.20240304.00.00",
+              hl: "de",
+              gl: "DE",
+            },
+          },
+          videoId,
+          contentCheckOk: true,
+          racyCheckOk: true,
+        }),
+        signal: AbortSignal.timeout(20_000),
+      },
+    );
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const parsed = youtubePlayerSchema.safeParse(await response.json());
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
 export async function extractYouTube(input: string): Promise<ExtractedDocument> {
   const videoId = parseYouTubeId(input);
   if (!videoId) {
@@ -423,14 +460,19 @@ export async function extractYouTube(input: string): Promise<ExtractedDocument> 
     extractJsonAfter(html, "ytInitialPlayerResponse"),
   );
   const player = parsedPlayer.success ? parsedPlayer.data : {};
+  const innertubePlayer = await fetchInnertubePlayer(videoId);
 
-  const title = player.videoDetails?.title?.trim() || (await fetchYouTubeTitle(videoId));
+  const title =
+    player.videoDetails?.title?.trim() ||
+    innertubePlayer?.videoDetails?.title?.trim() ||
+    (await fetchYouTubeTitle(videoId));
 
   let lines: string[] = [];
   let source: "captions" | "description" = "captions";
   let language: string | null = null;
 
-  const track = pickCaptionTrack(player);
+  const track =
+    pickCaptionTrack(player) ?? (innertubePlayer ? pickCaptionTrack(innertubePlayer) : null);
   if (track) {
     try {
       lines = await fetchCaptionLines(track);
@@ -441,7 +483,10 @@ export async function extractYouTube(input: string): Promise<ExtractedDocument> 
   }
 
   if (lines.length === 0) {
-    const description = player.videoDetails?.shortDescription?.trim() ?? "";
+    const description =
+      player.videoDetails?.shortDescription?.trim() ||
+      innertubePlayer?.videoDetails?.shortDescription?.trim() ||
+      "";
     if (description.length >= 120) {
       source = "description";
       lines = description
@@ -452,9 +497,6 @@ export async function extractYouTube(input: string): Promise<ExtractedDocument> 
   }
 
   if (lines.length === 0) {
-    if (player.playabilityStatus?.status && player.playabilityStatus.status !== "OK") {
-      throw new Error("Dieses YouTube-Video ist nicht abrufbar.");
-    }
     throw new Error(
       "Für dieses Video ist kein Transkript und keine ausreichende Beschreibung verfügbar.",
     );
