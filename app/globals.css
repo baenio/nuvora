@@ -30,8 +30,8 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-manrope);
-  --font-serif: var(--font-manrope);
+  --font-sans: var(--font-roboto);
+  --font-serif: var(--font-roboto);
 }
 
 :root {
@@ -99,7 +99,7 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
@@ -112,7 +112,7 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
     letter-spacing: -0.015em;
   }
 
@@ -198,7 +198,7 @@
   .chat-prose h1,
   .chat-prose h2,
   .chat-prose h3 {
-    font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
     font-weight: 650;
     line-height: 1.35;
     margin-top: 1.25em;
@@ -278,6 +278,15 @@
   }
 }
 
+@keyframes bootstrap-progress {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(360%);
+  }
+}
+
 @keyframes pulse-soft {
   0%,
   100% {
@@ -290,4 +299,8 @@
 
 .animate-pulse-soft {
   animation: pulse-soft 1.8s ease-in-out infinite;
+}
+
+.animate-bootstrap {
+  animation: bootstrap-progress 1.6s ease-in-out infinite;
 }

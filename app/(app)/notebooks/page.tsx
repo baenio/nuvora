@@ -1,4 +1,4 @@
-﻿import { Notebook, NotebookText, Plus, Sparkles } from "lucide-react";
+﻿import { Notebook, NotebookText, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import { NewNotebookDialog } from "@/components/notebooks/new-notebook-dialog";
 import { NotebookCard } from "@/components/notebooks/notebook-card";
@@ -32,16 +32,6 @@ export default async function NotebooksPage() {
           <NewNotebookDialog />
         </div>
       </div>
-
-      {user.kind === "DEMO" ? (
-        <div className="mt-6 flex max-w-2xl items-start gap-2 text-sm text-muted-foreground">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-amber-500" />
-          <p className="leading-relaxed">
-            Du bist im Demo-Konto. Das Beispiel-Notebook enthält Quellen, eine Notiz und eine
-            Studio-Übersicht. Du kannst alles ausprobieren und eigene Notebooks anlegen.
-          </p>
-        </div>
-      ) : null}
 
       {notebooks.length === 0 ? (
         <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-16 text-center">

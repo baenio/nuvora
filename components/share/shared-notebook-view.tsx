@@ -6,19 +6,21 @@ import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { WorkspaceOutput, WorkspaceSource } from "@/components/notebooks/types";
+import { CopySharedButton } from "@/components/share/copy-shared-button";
 import { Logo } from "@/components/shell/logo";
 import { SOURCE_KIND_LABELS, SourceViewer } from "@/components/sources/source-viewer";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 
 export function SharedNotebookView({
   notebook,
   sources,
   outputs,
+  shareToken,
 }: {
   notebook: { title: string; description: string | null };
   sources: WorkspaceSource[];
   outputs: WorkspaceOutput[];
+  shareToken: string;
 }) {
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerSource, setViewerSource] = useState<WorkspaceSource | null>(null);
@@ -35,9 +37,7 @@ export function SharedNotebookView({
               <Eye className="size-3" />
               Schreibgeschützt
             </Badge>
-            <Button asChild size="sm" className="hidden sm:inline-flex">
-              <Link href="/">Eigenes Notebook erstellen</Link>
-            </Button>
+            <CopySharedButton shareToken={shareToken} />
           </div>
         </div>
       </header>

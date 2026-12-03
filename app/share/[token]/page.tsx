@@ -27,6 +27,7 @@ export default async function SharedNotebookPage({
 
   return (
     <SharedNotebookView
+      shareToken={parsed.data}
       notebook={{
         title: notebook.title,
         description: notebook.description,

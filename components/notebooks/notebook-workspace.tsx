@@ -44,17 +44,19 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
   const knownIdsRef = useRef(new Set(data.sources.map((source) => source.id)));
 
   useEffect(() => {
+    const newSourceIds = data.sources
+      .filter((source) => !knownIdsRef.current.has(source.id))
+      .map((source) => source.id);
+    knownIdsRef.current = new Set(data.sources.map((source) => source.id));
+
     setSources(data.sources);
     setSelectedIds((previous) => {
       const next = new Set(previous);
-      for (const source of data.sources) {
-        if (!knownIdsRef.current.has(source.id)) {
-          next.add(source.id);
-        }
+      for (const id of newSourceIds) {
+        next.add(id);
       }
       return [...next].filter((id) => data.sources.some((source) => source.id === id));
     });
-    knownIdsRef.current = new Set(data.sources.map((source) => source.id));
   }, [data.sources]);
 
   const statusKey = sources.map((source) => `${source.id}:${source.status}`).join("|");

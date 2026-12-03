@@ -1,13 +1,12 @@
-"use client";
+﻿"use client";
 
-import { LogOut, Menu, NotebookText, Plus, Sparkles, UserRound } from "lucide-react";
+import { Menu, NotebookText, Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { signOutAction } from "@/app/actions/auth";
+import { AccountMenu } from "@/components/account/account-menu";
 import { NewNotebookDialog } from "@/components/notebooks/new-notebook-dialog";
 import { Logo } from "@/components/shell/logo";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -61,7 +60,6 @@ export function AppShell({ user, notebooks, children }: AppShellProps) {
             <Logo showText={false} />
             <span className="text-sm font-semibold">NotebookLM</span>
           </div>
-          <ThemeToggle />
         </header>
 
         <div className="min-w-0 flex-1">{children}</div>
@@ -138,36 +136,7 @@ function SidebarContent({
       </ScrollArea>
 
       <div className="border-t border-sidebar-border p-3">
-        <div className="flex items-center gap-2 px-1 pb-2">
-          <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-primary">
-            {user.kind === "DEMO" ? (
-              <Sparkles className="size-3.5" />
-            ) : (
-              <UserRound className="size-3.5" />
-            )}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs font-semibold">{user.displayName}</span>
-            <span className="block text-[10px] text-muted-foreground">
-              {user.kind === "DEMO" ? "Demo-Konto" : "Anonyme Sitzung"}
-            </span>
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <ThemeToggle />
-          <form action={signOutAction}>
-            <Button
-              type="submit"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Abmelden"
-              title="Abmelden"
-            >
-              <LogOut className="size-4" />
-            </Button>
-          </form>
-        </div>
+        <AccountMenu user={user} />
       </div>
     </>
   );

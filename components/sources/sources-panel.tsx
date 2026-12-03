@@ -134,7 +134,7 @@ export function SourcesPanel({
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col bg-sidebar/40">
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-sidebar/40">
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-border/70 px-3">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">Quellen</h2>

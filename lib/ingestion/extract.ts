@@ -1,10 +1,10 @@
-import "server-only";
+﻿import "server-only";
 
 import { lookup } from "node:dns/promises";
 import * as cheerio from "cheerio";
 import mammoth from "mammoth";
 import { extractText } from "unpdf";
-import { fetchTranscript } from "youtube-transcript";
+import { z } from "zod";
 import { MAX_TEXT_CHARS } from "@/lib/constants";
 import { truncate } from "@/lib/utils";
 
@@ -190,6 +190,112 @@ export function parseYouTubeId(input: string): string | null {
   }
 }
 
+const YOUTUBE_HEADERS = {
+  "user-agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+  "accept-language": "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+  cookie: "CONSENT=YES+cb.20210328-17-p0.en+FX+917; SOCS=CAI",
+};
+
+const youtubePlayerSchema = z.object({
+  playabilityStatus: z
+    .object({
+      status: z.string().optional(),
+      reason: z.string().optional(),
+    })
+    .optional(),
+  videoDetails: z
+    .object({
+      title: z.string().optional(),
+      shortDescription: z.string().optional(),
+    })
+    .optional(),
+  captions: z
+    .object({
+      playerCaptionsTracklistRenderer: z
+        .object({
+          captionTracks: z
+            .array(
+              z.object({
+                baseUrl: z.string(),
+                languageCode: z.string().optional(),
+                kind: z.string().optional(),
+              }),
+            )
+            .optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+});
+
+const youtubeCaptionsSchema = z.object({
+  events: z
+    .array(
+      z.object({
+        tStartMs: z.number().optional(),
+        segs: z.array(z.object({ utf8: z.string().optional() })).optional(),
+      }),
+    )
+    .optional(),
+});
+
+type YouTubePlayer = z.infer<typeof youtubePlayerSchema>;
+type YouTubeCaptionTrack = NonNullable<
+  NonNullable<
+    NonNullable<YouTubePlayer["captions"]>["playerCaptionsTracklistRenderer"]
+  >["captionTracks"]
+>[number];
+
+function extractJsonAfter(html: string, marker: string): unknown | null {
+  const markerIndex = html.indexOf(marker);
+  if (markerIndex < 0) {
+    return null;
+  }
+
+  const start = html.indexOf("{", markerIndex);
+  if (start < 0) {
+    return null;
+  }
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let index = start; index < html.length; index += 1) {
+    const char = html[index];
+
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (char === "\\") {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (char === '"') {
+      inString = true;
+    } else if (char === "{") {
+      depth += 1;
+    } else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        const candidate = html.slice(start, index + 1);
+        try {
+          return JSON.parse(candidate);
+        } catch {
+          return null;
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
 async function fetchYouTubeTitle(videoId: string): Promise<string | null> {
   try {
     const response = await fetch(
@@ -216,28 +322,149 @@ function formatTimestamp(seconds: number): string {
   return `${String(minutes).padStart(2, "0")}:${String(remaining).padStart(2, "0")}`;
 }
 
+function parseCaptionJson(payload: string): string[] {
+  const parsed = youtubeCaptionsSchema.safeParse(JSON.parse(payload));
+  if (!parsed.success) {
+    return [];
+  }
+
+  return (parsed.data.events ?? [])
+    .map((event) => {
+      const text = (event.segs ?? [])
+        .map((segment) => segment.utf8 ?? "")
+        .join("")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!text) {
+        return null;
+      }
+      return `[${formatTimestamp((event.tStartMs ?? 0) / 1000)}] ${text}`;
+    })
+    .filter((line): line is string => line !== null);
+}
+
+function parseCaptionXml(payload: string): string[] {
+  const $ = cheerio.load(payload, { xmlMode: true });
+  const lines: string[] = [];
+
+  $("text").each((_, element) => {
+    const start = Number.parseFloat($(element).attr("start") ?? "0");
+    const text = $(element).text().replace(/\s+/g, " ").trim();
+    if (text) {
+      lines.push(`[${formatTimestamp(Number.isFinite(start) ? start : 0)}] ${text}`);
+    }
+  });
+
+  return lines;
+}
+
+async function fetchCaptionLines(track: YouTubeCaptionTrack): Promise<string[]> {
+  const captionUrl = new URL(track.baseUrl);
+  captionUrl.searchParams.set("fmt", "json3");
+
+  const response = await fetch(captionUrl, {
+    headers: YOUTUBE_HEADERS,
+    signal: AbortSignal.timeout(20_000),
+  });
+
+  if (!response.ok) {
+    throw new Error("Untertitel konnten nicht geladen werden.");
+  }
+
+  const payload = await response.text();
+  if (!payload.trim()) {
+    return [];
+  }
+
+  if (payload.trimStart().startsWith("{")) {
+    try {
+      return parseCaptionJson(payload);
+    } catch {
+      return [];
+    }
+  }
+
+  return parseCaptionXml(payload);
+}
+
+function pickCaptionTrack(player: YouTubePlayer): YouTubeCaptionTrack | null {
+  const tracks = player.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+  if (tracks.length === 0) {
+    return null;
+  }
+
+  const german = tracks.find((track) => track.languageCode?.toLowerCase().startsWith("de"));
+  return german ?? tracks[0] ?? null;
+}
+
 export async function extractYouTube(input: string): Promise<ExtractedDocument> {
   const videoId = parseYouTubeId(input);
   if (!videoId) {
     throw new Error("Die YouTube-URL konnte nicht erkannt werden.");
   }
 
-  let transcript = await fetchTranscript(videoId, { lang: "de" }).catch(async () => {
-    return fetchTranscript(videoId);
+  const watchUrl = new URL("https://www.youtube.com/watch");
+  watchUrl.searchParams.set("v", videoId);
+  watchUrl.searchParams.set("hl", "de");
+  watchUrl.searchParams.set("gl", "DE");
+  watchUrl.searchParams.set("bpctr", "9999999999");
+
+  const response = await fetch(watchUrl, {
+    headers: YOUTUBE_HEADERS,
+    signal: AbortSignal.timeout(25_000),
   });
 
-  if (!transcript || transcript.length === 0) {
-    throw new Error("Für dieses Video ist kein Transkript verfügbar.");
+  if (!response.ok) {
+    throw new Error("Das YouTube-Video konnte nicht geladen werden.");
   }
 
-  transcript = transcript.filter((entry) => entry.text.trim().length > 0);
-  const content = normalizeText(
-    transcript
-      .map((entry) => `[${formatTimestamp(entry.offset / 1000)}] ${entry.text.trim()}`)
-      .join("\n"),
+  const html = await response.text();
+  const parsedPlayer = youtubePlayerSchema.safeParse(
+    extractJsonAfter(html, "ytInitialPlayerResponse"),
   );
+  const player = parsedPlayer.success ? parsedPlayer.data : {};
 
-  const title = await fetchYouTubeTitle(videoId);
+  const title = player.videoDetails?.title?.trim() || (await fetchYouTubeTitle(videoId));
+
+  let lines: string[] = [];
+  let source: "captions" | "description" = "captions";
+  let language: string | null = null;
+
+  const track = pickCaptionTrack(player);
+  if (track) {
+    try {
+      lines = await fetchCaptionLines(track);
+      language = track.languageCode ?? null;
+    } catch {
+      lines = [];
+    }
+  }
+
+  if (lines.length === 0) {
+    const description = player.videoDetails?.shortDescription?.trim() ?? "";
+    if (description.length >= 120) {
+      source = "description";
+      lines = description
+        .split(/\n{2,}/)
+        .map((paragraph) => paragraph.trim())
+        .filter(Boolean);
+    }
+  }
+
+  if (lines.length === 0) {
+    if (player.playabilityStatus?.status && player.playabilityStatus.status !== "OK") {
+      throw new Error("Dieses YouTube-Video ist nicht abrufbar.");
+    }
+    throw new Error(
+      "Für dieses Video ist kein Transkript und keine ausreichende Beschreibung verfügbar.",
+    );
+  }
+
+  const content = normalizeText(
+    source === "captions"
+      ? lines.join("\n")
+      : `Beschreibung des Videos „${title ?? videoId}“:\n\n${lines.join("\n\n")}`,
+  );
 
   return {
     title,
@@ -246,11 +473,12 @@ export async function extractYouTube(input: string): Promise<ExtractedDocument> 
     metadata: {
       url: input,
       videoId,
-      segments: transcript.length,
+      source,
+      language: language ?? "unbekannt",
+      segments: lines.length,
     },
   };
 }
-
 export async function extractDocument(input: {
   buffer: Uint8Array;
   fileName: string;
