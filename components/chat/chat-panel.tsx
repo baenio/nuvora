@@ -247,7 +247,7 @@ export function ChatPanel({
   );
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col bg-background">
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-border/70 px-4">
         <div className="flex items-center gap-2">
           <MessagesSquare className="size-4 text-primary" />

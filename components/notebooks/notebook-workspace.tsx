@@ -1,6 +1,15 @@
 ﻿"use client";
 
-import { BookOpenCheck, Library, Link2, MessagesSquare, NotebookText, Share2 } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpenCheck,
+  Library,
+  Link2,
+  MessagesSquare,
+  NotebookText,
+  Share2,
+} from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -12,6 +21,7 @@ import type { WorkspaceData, WorkspaceSource } from "@/components/notebooks/type
 import { SourceViewer } from "@/components/sources/source-viewer";
 import { SourcesPanel } from "@/components/sources/sources-panel";
 import { StudioPanel } from "@/components/studio/studio-panel";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 import { Button } from "@/components/ui/button";
 import type { ChatCitation } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -133,7 +143,6 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
       stopped = true;
       window.clearInterval(interval);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusKey, data.notebook.id, router]);
 
   const readySources = sources.filter((source) => source.status === "READY").length;
@@ -163,10 +172,15 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
   }
 
   return (
-    <main className="flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden lg:h-dvh">
-      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-background/90 px-4 backdrop-blur">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <NotebookText className="size-4 shrink-0 text-primary" />
+    <main className="flex h-dvh flex-col overflow-hidden">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/90 px-3 backdrop-blur sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button asChild variant="ghost" size="icon-sm" aria-label="Zurück zu den Notebooks">
+            <Link href="/notebooks">
+              <ArrowLeft className="size-4" />
+            </Link>
+          </Button>
+          <NotebookText className="hidden size-4 shrink-0 text-primary sm:block" />
           <div className="min-w-0">
             <h1 className="flex items-center gap-1.5 truncate text-sm font-semibold leading-tight">
               {data.notebook.title}
@@ -185,7 +199,8 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
+          <ThemeSwitcher />
           <ShareDialog
             notebookId={data.notebook.id}
             initialToken={data.notebook.shareToken}
@@ -204,7 +219,7 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[260px_minmax(0,1fr)_340px] xl:grid-cols-[280px_minmax(0,1fr)_360px]">
+      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[300px_minmax(0,1fr)_300px] xl:grid-cols-[340px_minmax(0,1fr)_340px]">
         <aside
           className={cn(
             "min-h-0 min-w-0 border-r border-border/70 lg:flex",

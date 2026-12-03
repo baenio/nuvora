@@ -179,7 +179,11 @@ export async function ingestSource(input: IngestionInput): Promise<void> {
 
     const { vectors, model } = await embedChunks(chunks.map((chunk) => chunk.content));
 
-    const title = extracted.title?.trim() || source.title;
+    const extractedTitle = extracted.title?.trim();
+    const title =
+      (source.kind === "URL" || source.kind === "YOUTUBE") && extractedTitle
+        ? extractedTitle
+        : source.title;
 
     await db.chunk.deleteMany({ where: { sourceId: source.id } });
 

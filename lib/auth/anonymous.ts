@@ -14,7 +14,7 @@ export async function ensureAnonymousWorkspace(): Promise<{
     const db = getRawDb();
     const notebookCount = await db.notebook.count({ where: { ownerId: current.id } });
     if (notebookCount === 0) {
-      await createSampleWorkspace(db, current.id);
+      await createSampleWorkspace(current);
     }
     return { user: current, created: false };
   }
@@ -27,16 +27,18 @@ export async function ensureAnonymousWorkspace(): Promise<{
     },
   });
 
-  await createSampleWorkspace(db, user.id);
+  const sessionUser: SessionUser = {
+    id: user.id,
+    kind: user.kind,
+    displayName: user.displayName,
+    createdAt: user.createdAt,
+  };
+
+  await createSampleWorkspace(sessionUser);
   await createSession(user.id);
 
   return {
-    user: {
-      id: user.id,
-      kind: user.kind,
-      displayName: user.displayName,
-      createdAt: user.createdAt,
-    },
+    user: sessionUser,
     created: true,
   };
 }

@@ -9,6 +9,7 @@ import type { WorkspaceOutput, WorkspaceSource } from "@/components/notebooks/ty
 import { CopySharedButton } from "@/components/share/copy-shared-button";
 import { Logo } from "@/components/shell/logo";
 import { SOURCE_KIND_LABELS, SourceViewer } from "@/components/sources/source-viewer";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 import { Badge } from "@/components/ui/badge";
 
 export function SharedNotebookView({
@@ -32,11 +33,14 @@ export function SharedNotebookView({
           <Link href="/">
             <Logo />
           </Link>
-          <div className="flex items-center gap-3">
-            <Badge variant="outline" className="gap-1">
-              <Eye className="size-3" />
-              Schreibgeschützt
-            </Badge>
+          <div className="flex items-center gap-2">
+            <div className="hidden sm:block">
+              <Badge variant="outline" className="gap-1">
+                <Eye className="size-3" />
+                Schreibgeschützt
+              </Badge>
+            </div>
+            <ThemeSwitcher />
             <CopySharedButton shareToken={shareToken} />
           </div>
         </div>

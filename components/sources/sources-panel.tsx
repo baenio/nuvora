@@ -10,6 +10,7 @@ import {
   MoreHorizontal,
   Plus,
   RefreshCw,
+  Search,
   StickyNote,
   Trash2,
   Video,
@@ -40,6 +41,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 
 function sourceIcon(kind: string) {
   const className = "size-3.5";
@@ -97,8 +99,13 @@ export function SourcesPanel({
   const [isPending, startTransition] = useTransition();
   const [deleteTarget, setDeleteTarget] = useState<WorkspaceSource | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const allSelected =
     sources.length > 0 && sources.every((source) => selectedIds.includes(source.id));
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredSources = normalizedQuery
+    ? sources.filter((source) => source.title.toLowerCase().includes(normalizedQuery))
+    : sources;
 
   function retry(source: WorkspaceSource) {
     setRetryingId(source.id);
@@ -155,6 +162,19 @@ export function SourcesPanel({
         />
       </header>
 
+      <div className="border-b border-border/60 px-3 py-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Quellen durchsuchen"
+            aria-label="Quellen durchsuchen"
+            className="h-8 pl-8 text-xs"
+          />
+        </div>
+      </div>
+
       <div className="flex items-center justify-between border-b border-border/60 px-3 py-1.5">
         <label
           htmlFor="select-all-sources"
@@ -191,8 +211,14 @@ export function SourcesPanel({
           </div>
         ) : null}
 
+        {sources.length > 0 && filteredSources.length === 0 ? (
+          <p className="px-2 py-4 text-center text-[11px] text-muted-foreground">
+            Keine Quellen gefunden.
+          </p>
+        ) : null}
+
         <ul className="flex flex-col gap-0.5">
-          {sources.map((source) => {
+          {filteredSources.map((source) => {
             const isSelected = selectedIds.includes(source.id);
             const isProcessing = source.status === "PENDING" || source.status === "PROCESSING";
             return (

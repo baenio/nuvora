@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   BookOpenCheck,
@@ -144,7 +144,7 @@ export function StudioPanel({
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col border-border bg-sidebar/30">
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col border-border bg-sidebar/30">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border/70 px-3">
         <BookOpenCheck className="size-4 text-primary" />
         <h2 className="text-sm font-semibold">Studio</h2>
