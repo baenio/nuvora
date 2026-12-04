@@ -1,11 +1,13 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 import { touchSession } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
 
+const amountSchema = z.union([z.string(), z.number()]).transform(String);
+
 const creditsSchema = z.object({
-  balance: z.string(),
-  total_used: z.string().optional(),
+  balance: amountSchema,
+  total_used: amountSchema.optional(),
 });
 
 export async function GET(): Promise<Response> {
@@ -27,11 +29,13 @@ export async function GET(): Promise<Response> {
     });
 
     if (!response.ok) {
+      console.error("AI Gateway credits request failed", response.status);
       return Response.json({ error: "Guthaben nicht verfügbar." }, { status: 502 });
     }
 
     const parsed = creditsSchema.safeParse(await response.json());
     if (!parsed.success) {
+      console.error("AI Gateway credits response was not parseable");
       return Response.json({ error: "Guthaben nicht verfügbar." }, { status: 502 });
     }
 
