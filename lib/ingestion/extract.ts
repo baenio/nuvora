@@ -416,7 +416,7 @@ async function transcribeYouTubeWithGateway(videoId: string): Promise<string | n
         body: JSON.stringify({
           model,
           temperature: 0,
-          max_tokens: 8_000,
+          max_tokens: 16_000,
           messages: [
             {
               role: "system",
