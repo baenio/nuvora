@@ -1,8 +1,9 @@
 ﻿import "server-only";
 
+import type { LanguageModel } from "ai";
 import { jsonrepair } from "jsonrepair";
 import type { z } from "zod";
-import { generateTextWithGateway } from "./provider";
+import { generateTextWithGateway, generateTextWithModel } from "./provider";
 
 function extractCandidate(text: string): string {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -44,28 +45,35 @@ export async function generateJson<T>(
     prompt: string;
     maxOutputTokens?: number;
     abortSignal?: AbortSignal;
+    model?: LanguageModel;
   },
 ): Promise<T> {
   const maxOutputTokens = Math.max(options.maxOutputTokens ?? 6_000, 6_000);
-  const first = await generateTextWithGateway({
+  const firstRequest = {
     system: options.system,
     prompt: options.prompt,
     maxOutputTokens,
     abortSignal: options.abortSignal,
-  });
+  };
+  const first = options.model
+    ? await generateTextWithModel(options.model, firstRequest)
+    : await generateTextWithGateway(firstRequest);
 
   const firstParsed = parseJson(schema, first.text);
   if (firstParsed !== null) {
     return firstParsed;
   }
 
-  const retry = await generateTextWithGateway({
+  const retryRequest = {
     system: options.system,
     prompt: `${options.prompt}\n\nWichtig: Die vorherige Antwort war kein gültiges JSON. Antworte jetzt ausschließlich mit kompaktem, gültigem JSON. Keine Markdown-Codeblöcke, keine Erklärungen.`,
     maxOutputTokens,
     temperature: 0.1,
     abortSignal: options.abortSignal,
-  });
+  };
+  const retry = options.model
+    ? await generateTextWithModel(options.model, retryRequest)
+    : await generateTextWithGateway(retryRequest);
 
   const retryParsed = parseJson(schema, retry.text);
   if (retryParsed !== null) {

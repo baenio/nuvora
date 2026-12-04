@@ -1,11 +1,14 @@
-import "server-only";
+﻿import "server-only";
 
 import { put } from "@vercel/blob";
 import { generateSpeech } from "ai";
 import { truncate } from "@/lib/utils";
 import { getSpeechFallbackModel, getSpeechModel } from "./provider";
 
-export async function synthesizeSpeech(text: string): Promise<Uint8Array> {
+export async function synthesizeSpeech(
+  text: string,
+  abortSignal?: AbortSignal,
+): Promise<Uint8Array> {
   const attempts = [getSpeechModel(), getSpeechFallbackModel()];
   let lastError: unknown = null;
 
@@ -17,6 +20,7 @@ export async function synthesizeSpeech(text: string): Promise<Uint8Array> {
         voice: "alloy",
         outputFormat: "mp3",
         maxRetries: 0,
+        abortSignal,
       });
       return result.audio.uint8Array;
     } catch (error) {

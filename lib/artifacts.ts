@@ -1,4 +1,4 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 
 export const ARTIFACT_KINDS = [
   "AUDIO_OVERVIEW",
@@ -12,6 +12,17 @@ export const ARTIFACT_KINDS = [
 ] as const;
 
 export type ArtifactKind = (typeof ARTIFACT_KINDS)[number];
+
+export const artifactOptionsSchema = z.object({
+  focus: z.string().trim().max(500).optional().default(""),
+  length: z.enum(["short", "standard", "long"]).optional().default("standard"),
+  format: z.string().trim().max(60).optional(),
+  count: z.number().int().min(3).max(20).optional(),
+  difficulty: z.enum(["Leicht", "Mittel", "Schwer"]).optional(),
+  style: z.string().trim().max(60).optional(),
+});
+
+export type ArtifactOptions = z.infer<typeof artifactOptionsSchema>;
 
 export const artifactKindSchema = z.enum(ARTIFACT_KINDS);
 

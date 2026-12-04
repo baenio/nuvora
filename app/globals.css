@@ -166,27 +166,6 @@
       0 14px 34px -20px oklch(0.2 0.06 275 / 0.25);
   }
 
-  .brand-gradient {
-    background-image: linear-gradient(
-      120deg,
-      var(--brand-cyan),
-      var(--brand-blue) 45%,
-      var(--brand-purple)
-    );
-  }
-
-  .brand-gradient-text {
-    background-image: linear-gradient(
-      120deg,
-      var(--brand-cyan),
-      var(--brand-blue) 45%,
-      var(--brand-purple)
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
   .notebook-lines {
     background-image: linear-gradient(
       to bottom,

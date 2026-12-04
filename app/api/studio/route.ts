@@ -26,7 +26,7 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
   }
 
-  const { notebookId, kind, sourceIds, noteIds } = parsed.data;
+  const { notebookId, kind, sourceIds, noteIds, options } = parsed.data;
   const db = getUserDb(user);
 
   const notebook = await db.notebook.findFirst({
@@ -70,6 +70,7 @@ export async function POST(request: Request): Promise<Response> {
       kind,
       sourceIds,
       noteIds,
+      options,
     });
   });
 

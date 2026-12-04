@@ -1,5 +1,5 @@
 ﻿import { z } from "zod";
-import { artifactKindSchema } from "@/lib/artifacts";
+import { artifactKindSchema, artifactOptionsSchema } from "@/lib/artifacts";
 
 const idSchema = z.string().min(1).max(64);
 export const idParamSchema = z
@@ -114,6 +114,7 @@ export const artifactGenerateSchema = z
     kind: artifactKindSchema,
     sourceIds: z.array(idSchema).max(200).default([]),
     noteIds: z.array(idSchema).max(200).default([]),
+    options: artifactOptionsSchema.default({ focus: "", length: "standard" }),
   })
   .refine((value) => value.sourceIds.length + value.noteIds.length > 0, {
     message: "Wähle mindestens eine Quelle oder Notiz aus.",

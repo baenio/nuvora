@@ -207,23 +207,25 @@ export function SourcesPanel({
         </div>
       ) : null}
 
-      <div className="flex items-center justify-between border-b border-border/60 px-3 py-1.5">
-        <label
-          htmlFor="select-all-sources"
-          className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground"
-        >
-          <Checkbox
-            id="select-all-sources"
-            checked={allSelected}
-            onCheckedChange={(checked) => onToggleAll(checked === true)}
-            aria-label="Alle Quellen auswählen"
-          />
-          Alle auswählen
-        </label>
-        <span className="text-[10px] text-muted-foreground">
-          {selectedIds.length} von {sources.length} aktiv
-        </span>
-      </div>
+      {sources.length > 0 ? (
+        <div className="flex items-center justify-between border-b border-border/60 px-3 py-1.5">
+          <label
+            htmlFor="select-all-sources"
+            className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground"
+          >
+            <Checkbox
+              id="select-all-sources"
+              checked={allSelected}
+              onCheckedChange={(checked) => onToggleAll(checked === true)}
+              aria-label="Alle Quellen auswählen"
+            />
+            Alle auswählen
+          </label>
+          <span className="text-[10px] text-muted-foreground">
+            {selectedIds.length} von {sources.length} aktiv
+          </span>
+        </div>
+      ) : null}
 
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-2">
         {sources.length === 0 ? (

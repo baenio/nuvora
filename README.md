@@ -15,12 +15,13 @@ Nuvora is a source-grounded AI research workspace. Bring documents, web pages, v
 - **Create with Studio.** A single creation menu produces:
   - Audio Overview
   - Foliensatz
-  - Video-Übersicht
+  - Video-Übersicht (narrated slideshow)
   - Mindmap
   - Bericht
   - Lernkarten
   - Quiz
   - Infografik
+- **Configure before generating.** Each Studio type opens a focused setup dialog for topic, format, length, counts and difficulty.
 - **See progress.** Artifacts appear immediately with a generating state and open in dedicated viewers once ready.
 - **Share and copy.** Publish a read-only notebook link, or copy a shared notebook into your own account.
 - **Work anywhere.** Responsive layout, dark mode and a floating account-free header.
@@ -74,7 +75,7 @@ tests/                      Vitest unit tests
 
 ### AI routing
 
-All AI requests go through the Vercel AI Gateway using `nvidia/nemotron-3.5-lightning-free` for text and artifact generation. Embeddings use `alibaba/qwen3-embedding-0.6b` with a deterministic local fallback. Audio and Video Overviews use one Gateway TTS request each.
+Chat uses `nvidia/nemotron-3.5-lightning-free` through the Vercel AI Gateway. Studio artifacts and YouTube transcription use `google/gemini-2.5-flash` through the same Gateway for faster structured generation and full-video transcription. Embeddings use `alibaba/qwen3-embedding-0.6b` with a deterministic local fallback. Audio and Video Overviews use one Gateway TTS request each.
 
 Authentication on Vercel uses the automatically injected project OIDC token. There is no secondary AI provider and no Gateway key is stored in the browser.
 
@@ -174,7 +175,7 @@ The custom production domain is `https://nuvora.baen.io`.
 
 - **Uploads:** 4 MB per file, enforced in the UI and API.
 - **Private media:** uploads and generated MP3s are served through authenticated routes.
-- **YouTube:** caption tracks are preferred, with description fallbacks for restricted regions.
+- **YouTube:** full transcription through Gemini video understanding, with caption and description fallbacks when the Gateway cannot process the video.
 - **Audio limits:** the free Gateway TTS tier allows five speech requests per minute.
 - **Sample workspace:** every new anonymous account receives a notebook with a PDF, pasted text, website, YouTube video and audio source.
 - **Database cleanup:** inactive anonymous accounts can be removed with a scheduled retention job.

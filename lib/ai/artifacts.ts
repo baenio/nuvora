@@ -1,6 +1,6 @@
 ﻿import "server-only";
 
-import type { ArtifactKind } from "@/lib/artifacts";
+import type { ArtifactKind, ArtifactOptions } from "@/lib/artifacts";
 import {
   ARTIFACT_LABELS,
   audioOverviewSchema,
@@ -16,14 +16,47 @@ import { mindMapDataSchema } from "@/lib/mindmap-schema";
 import { getErrorMessage, truncate } from "@/lib/utils";
 import { loadArtifactContext } from "./artifact-context";
 import { generateJson } from "./json";
-import { generateTextWithGateway } from "./provider";
+import { generateTextWithModel, getArtifactModel } from "./provider";
 import { synthesizeSpeech, uploadSpeech } from "./speech";
 
 const SYSTEM_PROMPT =
   "Du bist Nuvora und erstellst deutschsprachige Lern- und Arbeitsmaterialien ausschließlich aus den bereitgestellten Quellen und Notizen. Erfinde keine Fakten. Antworte nur auf Deutsch.";
 
-function promptFor(kind: ArtifactKind, notebookTitle: string, context: string): string {
-  const base = `Notebook: ${notebookTitle}\n\nQuellen und Notizen:\n${context}`;
+function optionsPrompt(options: ArtifactOptions): string {
+  const lines: string[] = [];
+  if (options.focus) {
+    lines.push(`Fokus: ${options.focus}`);
+  }
+  if (options.length) {
+    const lengthLabel = {
+      short: "kurz",
+      standard: "ausgewogen",
+      long: "ausführlich",
+    }[options.length];
+    lines.push(`Länge: ${lengthLabel}`);
+  }
+  if (options.format) {
+    lines.push(`Format: ${options.format}`);
+  }
+  if (options.count) {
+    lines.push(`Anzahl: ${options.count}`);
+  }
+  if (options.difficulty) {
+    lines.push(`Schwierigkeit: ${options.difficulty}`);
+  }
+  if (options.style) {
+    lines.push(`Stil: ${options.style}`);
+  }
+  return lines.length > 0 ? `\n\nZusätzliche Vorgaben:\n- ${lines.join("\n- ")}` : "";
+}
+
+function promptFor(
+  kind: ArtifactKind,
+  notebookTitle: string,
+  context: string,
+  options: ArtifactOptions,
+): string {
+  const base = `Notebook: ${notebookTitle}\n\nQuellen und Notizen:\n${context}${optionsPrompt(options)}`;
 
   switch (kind) {
     case "REPORT":
@@ -31,7 +64,7 @@ function promptFor(kind: ArtifactKind, notebookTitle: string, context: string): 
     case "SLIDE_DECK":
       return `Erstelle einen Foliensatz. Antworte ausschließlich mit JSON im Format {"title":"...","slides":[{"title":"...","bullets":["..."]}]} mit 4 bis 10 Folien und 2 bis 5 kurzen Stichpunkten pro Folie.\n\n${base}`;
     case "VIDEO_OVERVIEW":
-      return `Erstelle eine kurze Video-Übersicht. Antworte ausschließlich mit JSON im Format {"title":"...","narration":"...","slides":[{"title":"...","bullets":["..."]}]}. Die Erzählung ist ein zusammenhängender deutscher Sprechtext von 60 bis 120 Sekunden. Nutze 3 bis 6 Folien.\n\n${base}`;
+      return `Erstelle eine Video-Übersicht. Antworte ausschließlich mit JSON im Format {"title":"...","narration":"...","slides":[{"title":"...","bullets":["..."]}]}. Die Erzählung ist ein zusammenhängender deutscher Sprechtext von 60 bis 120 Sekunden. Nutze 3 bis 6 Folien.\n\n${base}`;
     case "MIND_MAP":
       return `Erstelle eine Mindmap. Antworte ausschließlich mit JSON im Format {"title":"...","nodes":[{"id":"n1","label":"...","parentId":null}],"edges":[{"from":"n1","to":"n2"}]}. Maximal 18 Knoten, kurze deutsche Begriffe.\n\n${base}`;
     case "FLASHCARDS":
@@ -52,6 +85,7 @@ export async function generateArtifact(input: {
   kind: ArtifactKind;
   sourceIds: string[];
   noteIds: string[];
+  options: ArtifactOptions;
 }): Promise<void> {
   const db = getUserDb(input.user);
 
@@ -62,7 +96,9 @@ export async function generateArtifact(input: {
       input.sourceIds,
       input.noteIds,
     );
-    const prompt = promptFor(input.kind, context.notebookTitle, context.context);
+    const prompt = promptFor(input.kind, context.notebookTitle, context.context, input.options);
+    const model = getArtifactModel();
+    const abortSignal = AbortSignal.timeout(55_000);
 
     let title: string = ARTIFACT_LABELS[input.kind];
     let content = "";
@@ -71,10 +107,11 @@ export async function generateArtifact(input: {
     let mimeType: string | null = null;
 
     if (input.kind === "REPORT") {
-      const result = await generateTextWithGateway({
+      const result = await generateTextWithModel(model, {
         system: SYSTEM_PROMPT,
         prompt,
         maxOutputTokens: 6_000,
+        abortSignal,
       });
       content = result.text.trim();
       title = `Bericht: ${truncate(context.notebookTitle, 90)}`;
@@ -83,6 +120,8 @@ export async function generateArtifact(input: {
         system: SYSTEM_PROMPT,
         prompt,
         maxOutputTokens: 5_000,
+        model,
+        abortSignal,
       });
       title = deck.title;
       data = deck;
@@ -91,8 +130,10 @@ export async function generateArtifact(input: {
         system: SYSTEM_PROMPT,
         prompt,
         maxOutputTokens: 5_500,
+        model,
+        abortSignal,
       });
-      const audio = await synthesizeSpeech(video.narration);
+      const audio = await synthesizeSpeech(video.narration, abortSignal);
       mediaUrl = await uploadSpeech(
         `artifacts/${input.user.id}/${input.notebookId}/${input.artifactId}.mp3`,
         audio,
@@ -106,6 +147,8 @@ export async function generateArtifact(input: {
         system: SYSTEM_PROMPT,
         prompt,
         maxOutputTokens: 4_000,
+        model,
+        abortSignal,
       });
       title = map.title;
       data = map;
@@ -114,6 +157,8 @@ export async function generateArtifact(input: {
         system: SYSTEM_PROMPT,
         prompt,
         maxOutputTokens: 4_500,
+        model,
+        abortSignal,
       });
       title = cards.title;
       data = cards;
@@ -122,6 +167,8 @@ export async function generateArtifact(input: {
         system: SYSTEM_PROMPT,
         prompt,
         maxOutputTokens: 4_500,
+        model,
+        abortSignal,
       });
       title = quiz.title;
       data = quiz;
@@ -130,6 +177,8 @@ export async function generateArtifact(input: {
         system: SYSTEM_PROMPT,
         prompt,
         maxOutputTokens: 4_500,
+        model,
+        abortSignal,
       });
       title = infographic.title;
       data = infographic;
@@ -138,11 +187,13 @@ export async function generateArtifact(input: {
         system: SYSTEM_PROMPT,
         prompt,
         maxOutputTokens: 4_500,
+        model,
+        abortSignal,
       });
       const speechText = script.lines
         .map((line) => `${line.speaker === "host" ? "Moderation" : "Experte"}: ${line.text}`)
         .join("\n\n");
-      const audio = await synthesizeSpeech(speechText);
+      const audio = await synthesizeSpeech(speechText, abortSignal);
       mediaUrl = await uploadSpeech(
         `artifacts/${input.user.id}/${input.notebookId}/${input.artifactId}.mp3`,
         audio,

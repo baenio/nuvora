@@ -22,6 +22,10 @@ export function getPrimaryModel(): LanguageModel {
   return gateway(GATEWAY_PRIMARY_MODEL);
 }
 
+export function getArtifactModel(): LanguageModel {
+  return gateway("google/gemini-2.5-flash");
+}
+
 export function getEmbeddingModel(): EmbeddingModel {
   return gateway.embedding(GATEWAY_EMBEDDING_MODEL);
 }
@@ -97,6 +101,13 @@ export async function generateTextWithGateway(
   options: TextGenerationOptions,
 ): Promise<Awaited<ReturnType<typeof generateArgs>>> {
   return generateArgs(getPrimaryModel(), options);
+}
+
+export async function generateTextWithModel(
+  model: LanguageModel,
+  options: TextGenerationOptions,
+): Promise<Awaited<ReturnType<typeof generateArgs>>> {
+  return generateArgs(model, options);
 }
 
 export async function* streamTextWithGateway(

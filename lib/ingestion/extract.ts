@@ -397,6 +397,91 @@ function pickCaptionTrack(player: YouTubePlayer): YouTubeCaptionTrack | null {
   return german ?? tracks[0] ?? null;
 }
 
+async function transcribeYouTubeWithGateway(videoId: string): Promise<string | null> {
+  const token = process.env.VERCEL_OIDC_TOKEN ?? process.env.AI_GATEWAY_API_KEY;
+  if (!token) {
+    return null;
+  }
+
+  const models = ["google/gemini-2.5-flash", "google/gemini-2.5-flash-lite"];
+
+  for (const model of models) {
+    try {
+      const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0,
+          max_tokens: 8_000,
+          messages: [
+            {
+              role: "system",
+              content:
+                "Du bist ein präziser Transkriptionsdienst. Gib ausschließlich das vollständige gesprochene Transkript des Videos wieder, ohne Zusammenfassung, Einleitung oder Kommentar.",
+            },
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: "Transkribiere den gesamten gesprochenen Inhalt dieses Videos vollständig und wortgetreu auf Deutsch. Wenn das Video in einer anderen Sprache gesprochen wird, transkribiere in der Originalsprache. Gib nur das Transkript aus.",
+                },
+                {
+                  type: "file",
+                  file: {
+                    file_data: `https://www.youtube.com/watch?v=${videoId}`,
+                    media_type: "video/mp4",
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+        signal: AbortSignal.timeout(120_000),
+      });
+
+      if (!response.ok) {
+        continue;
+      }
+
+      const payload: unknown = await response.json();
+      if (
+        !payload ||
+        typeof payload !== "object" ||
+        !("choices" in payload) ||
+        !Array.isArray(payload.choices)
+      ) {
+        continue;
+      }
+
+      const choice = payload.choices[0];
+      if (
+        !choice ||
+        typeof choice !== "object" ||
+        !("message" in choice) ||
+        !choice.message ||
+        typeof choice.message !== "object" ||
+        !("content" in choice.message) ||
+        typeof choice.message.content !== "string"
+      ) {
+        continue;
+      }
+
+      const transcript = choice.message.content.trim();
+      if (transcript.length >= 500) {
+        return transcript;
+      }
+    } catch {
+      // Try the next Gateway model or fall back to captions.
+    }
+  }
+
+  return null;
+}
 async function fetchInnertubePlayer(videoId: string): Promise<YouTubePlayer | null> {
   try {
     const response = await fetch(
@@ -521,6 +606,20 @@ export async function extractYouTube(input: string): Promise<ExtractedDocument> 
     player.videoDetails?.title?.trim() ||
     innertubePlayer?.videoDetails?.title?.trim() ||
     (await fetchYouTubeTitle(videoId));
+
+  const gatewayTranscript = await transcribeYouTubeWithGateway(videoId);
+  if (gatewayTranscript) {
+    return {
+      title,
+      content: truncate(normalizeText(gatewayTranscript), MAX_TEXT_CHARS),
+      pages: null,
+      metadata: {
+        url: input,
+        videoId,
+        source: "gateway-transcript",
+      },
+    };
+  }
 
   let lines: string[] = [];
   let source: "captions" | "description" = "captions";

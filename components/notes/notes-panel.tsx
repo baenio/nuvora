@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   FilePlus2,
@@ -215,23 +215,25 @@ export function NotesPanel({
         </div>
       ) : null}
 
-      <div className="flex items-center justify-between border-b border-border/60 px-3 py-1.5">
-        <label
-          htmlFor="select-all-notes"
-          className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground"
-        >
-          <Checkbox
-            id="select-all-notes"
-            checked={allSelected}
-            onCheckedChange={(checked) => onToggleAll(checked === true)}
-            aria-label="Alle Notizen auswählen"
-          />
-          Alle auswählen
-        </label>
-        <span className="text-[10px] text-muted-foreground">
-          {selectedIds.length} von {notes.length} aktiv
-        </span>
-      </div>
+      {notes.length > 0 ? (
+        <div className="flex items-center justify-between border-b border-border/60 px-3 py-1.5">
+          <label
+            htmlFor="select-all-notes"
+            className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground"
+          >
+            <Checkbox
+              id="select-all-notes"
+              checked={allSelected}
+              onCheckedChange={(checked) => onToggleAll(checked === true)}
+              aria-label="Alle Notizen auswählen"
+            />
+            Alle auswählen
+          </label>
+          <span className="text-[10px] text-muted-foreground">
+            {selectedIds.length} von {notes.length} aktiv
+          </span>
+        </div>
+      ) : null}
 
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-2">
         {notes.length === 0 ? (
