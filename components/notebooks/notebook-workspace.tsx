@@ -258,11 +258,11 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
                   </Link>
                 </DropdownMenuItem>
               ))}
-              <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => setNewNotebookOpen(true)}>
                 <Plus className="size-4" />
                 Neues Notebook
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <Link href="/notebooks">Alle Notebooks</Link>
               </DropdownMenuItem>
