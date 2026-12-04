@@ -1,4 +1,4 @@
-import { RPCApiHandler } from "@zenstackhq/server/api";
+﻿import { RPCApiHandler } from "@zenstackhq/server/api";
 import { NextRequestHandler } from "@zenstackhq/server/next";
 import { getSessionUserFromRequest } from "@/lib/auth/session";
 import { getPolicyDb, getUserDb } from "@/lib/db";
@@ -21,9 +21,6 @@ const apiHandler = new RPCApiHandler({
         "Citation",
         "Note",
         "StudioOutput",
-        "AudioOverview",
-        "MindMap",
-        "Discovery",
       ] as const,
     },
   },

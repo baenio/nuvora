@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { LoaderCircle, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -22,11 +22,17 @@ import { Textarea } from "@/components/ui/textarea";
 export function NewNotebookDialog({
   trigger,
   defaultOpen = false,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   trigger?: React.ReactNode;
   defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -55,14 +61,16 @@ export function NewNotebookDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? (
+      {trigger ? (
+        <DialogTrigger asChild>{trigger}</DialogTrigger>
+      ) : controlledOpen === undefined ? (
+        <DialogTrigger asChild>
           <Button size="sm" className="gap-1.5">
             <Plus className="size-4" />
             Neues Notebook
           </Button>
-        )}
-      </DialogTrigger>
+        </DialogTrigger>
+      ) : null}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Neues Notebook</DialogTitle>

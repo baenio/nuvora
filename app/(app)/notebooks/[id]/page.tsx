@@ -1,9 +1,7 @@
-import { notFound } from "next/navigation";
+﻿import { notFound } from "next/navigation";
 import { NotebookWorkspace } from "@/components/notebooks/notebook-workspace";
 import type { WorkspaceData } from "@/components/notebooks/types";
-import { storedAudioScriptSchema } from "@/lib/audio-schema";
 import { requirePageUser } from "@/lib/auth/guards";
-import { mindMapDataSchema } from "@/lib/mindmap-schema";
 import { getNotebookDetail, listNotebooks } from "@/lib/notebooks";
 import { idParamSchema } from "@/lib/validation";
 
@@ -23,8 +21,6 @@ export default async function NotebookPage({ params }: { params: Promise<{ id: s
   if (!notebook) {
     notFound();
   }
-
-  const mindMap = notebook.mindMap ? mindMapDataSchema.safeParse(notebook.mindMap.data) : null;
 
   const data: WorkspaceData = {
     notebooks: allNotebooks.map((entry) => ({ id: entry.id, title: entry.title })),
@@ -76,31 +72,18 @@ export default async function NotebookPage({ params }: { params: Promise<{ id: s
       pinned: note.pinned,
       updatedAt: note.updatedAt.toISOString(),
     })),
-    outputs: notebook.outputs.map((output) => ({
+    artifacts: notebook.outputs.map((output) => ({
       id: output.id,
       kind: output.kind,
+      status: output.status,
       title: output.title,
       content: output.content,
+      data: output.data,
+      mediaUrl: output.mediaUrl,
+      mimeType: output.mimeType,
+      error: output.error,
+      createdAt: output.createdAt.toISOString(),
       updatedAt: output.updatedAt.toISOString(),
-    })),
-    audio: notebook.audio.map((entry) => {
-      const script = storedAudioScriptSchema.safeParse(entry.script);
-      return {
-        id: entry.id,
-        title: entry.title,
-        status: entry.status,
-        error: entry.error,
-        script: script.success ? script.data : null,
-        createdAt: entry.createdAt.toISOString(),
-      };
-    }),
-    mindMap: mindMap?.success ? mindMap.data : null,
-    discoveries: notebook.discoveries.map((discovery) => ({
-      id: discovery.id,
-      title: discovery.title,
-      url: discovery.url,
-      reason: discovery.reason,
-      kind: discovery.kind,
     })),
   };
 

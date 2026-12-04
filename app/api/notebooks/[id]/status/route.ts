@@ -1,4 +1,4 @@
-import { touchSession } from "@/lib/auth/session";
+﻿import { touchSession } from "@/lib/auth/session";
 import { getUserDb } from "@/lib/db";
 import { idParamSchema } from "@/lib/validation";
 
@@ -20,19 +20,32 @@ export async function GET(
   }
 
   const db = getUserDb(user);
-  const sources = await db.source.findMany({
-    where: { notebookId: parsedId.data },
-    orderBy: { createdAt: "asc" },
-    select: {
-      id: true,
-      title: true,
-      status: true,
-      wordCount: true,
-      errorMessage: true,
-    },
-  });
+  const [sources, artifacts] = await Promise.all([
+    db.source.findMany({
+      where: { notebookId: parsedId.data },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        wordCount: true,
+        errorMessage: true,
+      },
+    }),
+    db.studioOutput.findMany({
+      where: { notebookId: parsedId.data },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        title: true,
+        kind: true,
+        status: true,
+        error: true,
+      },
+    }),
+  ]);
 
-  if (sources.length === 0) {
+  if (sources.length === 0 && artifacts.length === 0) {
     const notebook = await db.notebook.findFirst({
       where: { id: parsedId.data },
       select: { id: true },
@@ -42,5 +55,5 @@ export async function GET(
     }
   }
 
-  return Response.json({ sources });
+  return Response.json({ sources, artifacts });
 }

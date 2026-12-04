@@ -30,5 +30,7 @@ export const MessageRole = $schema.enums.MessageRole.values;
 export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole];
 export const StudioKind = $schema.enums.StudioKind.values;
 export type StudioKind = (typeof StudioKind)[keyof typeof StudioKind];
+export const StudioStatus = $schema.enums.StudioStatus.values;
+export type StudioStatus = (typeof StudioStatus)[keyof typeof StudioStatus];
 export const AudioStatus = $schema.enums.AudioStatus.values;
 export type AudioStatus = (typeof AudioStatus)[keyof typeof AudioStatus];

@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 
 import type { SessionUser } from "@/lib/auth/session";
 import { getShareDb, getUserDb } from "@/lib/db";
@@ -50,10 +50,7 @@ export async function getNotebookDetail(user: SessionUser, notebookId: string) {
         },
       },
       notes: { orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }] },
-      outputs: { orderBy: { updatedAt: "desc" } },
-      audio: { orderBy: { createdAt: "desc" } },
-      mindMap: true,
-      discoveries: { orderBy: { createdAt: "desc" } },
+      outputs: { orderBy: { createdAt: "desc" } },
     },
   });
 }
@@ -81,7 +78,7 @@ export async function getSharedNotebook(shareToken: string) {
         },
       },
       outputs: {
-        where: { kind: { in: ["SUMMARY", "TOC", "BRIEFING"] } },
+        where: { kind: "REPORT", status: "READY" },
         orderBy: { updatedAt: "desc" },
       },
     },

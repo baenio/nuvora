@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { ArrowUpRight, MessagesSquare, Send, Sparkles, Square } from "lucide-react";
+import { ArrowUpRight, Send, Sparkles, Square } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MessageList } from "@/components/chat/message-list";
@@ -248,12 +248,7 @@ export function ChatPanel({
 
   return (
     <section className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border/70 px-4">
-        <MessagesSquare className="size-4 text-primary" />
-        <h2 className="text-sm font-semibold">Chat</h2>
-      </header>
-
-      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-4 pb-36 pt-5 sm:px-6">
+      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-4 pb-36 pt-6 sm:px-6">
         {messages.length === 0 ? (
           <EmptyChat onPick={send} />
         ) : (

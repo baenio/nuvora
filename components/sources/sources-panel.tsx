@@ -5,6 +5,7 @@ import {
   File,
   FileText,
   Globe2,
+  Library,
   LoaderCircle,
   Mic,
   MoreHorizontal,
@@ -32,7 +33,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -146,8 +146,8 @@ export function SourcesPanel({
     <section className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-sidebar/40">
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-border/70 px-3">
         <div className="flex items-center gap-2">
+          <Library className="size-4 text-primary" />
           <h2 className="text-sm font-semibold">Quellen</h2>
-          <Badge variant="secondary">{sources.length}</Badge>
         </div>
         <div className="flex items-center gap-0.5">
           <Button
@@ -220,12 +220,14 @@ export function SourcesPanel({
           />
           Alle auswählen
         </label>
-        <span className="text-[10px] text-muted-foreground">{selectedIds.length} aktiv</span>
+        <span className="text-[10px] text-muted-foreground">
+          {selectedIds.length} von {sources.length} aktiv
+        </span>
       </div>
 
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-2">
         {sources.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-border p-4 text-center">
+          <div className="mt-4 px-3 py-6 text-center">
             <p className="text-sm font-medium">Noch keine Quellen</p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               Füge PDFs, Webseiten, YouTube-Videos, Audios oder Text hinzu.

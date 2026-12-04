@@ -1,8 +1,8 @@
-import "server-only";
+﻿import "server-only";
 
 import { jsonrepair } from "jsonrepair";
 import type { z } from "zod";
-import { generateTextWithFallback } from "./provider";
+import { generateTextWithGateway } from "./provider";
 
 function extractCandidate(text: string): string {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -24,6 +24,19 @@ function extractCandidate(text: string): string {
   return text.slice(start, end + 1).trim();
 }
 
+function parseJson<T>(schema: z.ZodType<T>, text: string): T | null {
+  const candidate = extractCandidate(text);
+  try {
+    return schema.parse(JSON.parse(candidate));
+  } catch {
+    try {
+      return schema.parse(JSON.parse(jsonrepair(candidate)));
+    } catch {
+      return null;
+    }
+  }
+}
+
 export async function generateJson<T>(
   schema: z.ZodType<T>,
   options: {
@@ -33,24 +46,32 @@ export async function generateJson<T>(
     abortSignal?: AbortSignal;
   },
 ): Promise<T> {
-  const result = await generateTextWithFallback({
+  const maxOutputTokens = Math.max(options.maxOutputTokens ?? 6_000, 6_000);
+  const first = await generateTextWithGateway({
     system: options.system,
     prompt: options.prompt,
-    maxOutputTokens: options.maxOutputTokens ?? 2500,
+    maxOutputTokens,
     abortSignal: options.abortSignal,
   });
 
-  const candidate = extractCandidate(result.text);
-
-  try {
-    const parsed: unknown = JSON.parse(candidate);
-    return schema.parse(parsed);
-  } catch {
-    try {
-      const repaired: unknown = JSON.parse(jsonrepair(candidate));
-      return schema.parse(repaired);
-    } catch {
-      throw new Error("Die KI-Antwort konnte nicht als JSON gelesen werden.");
-    }
+  const firstParsed = parseJson(schema, first.text);
+  if (firstParsed !== null) {
+    return firstParsed;
   }
+
+  const retry = await generateTextWithGateway({
+    system: options.system,
+    prompt: `${options.prompt}\n\nWichtig: Die vorherige Antwort war kein gültiges JSON. Antworte jetzt ausschließlich mit kompaktem, gültigem JSON. Keine Markdown-Codeblöcke, keine Erklärungen.`,
+    maxOutputTokens,
+    temperature: 0.1,
+    abortSignal: options.abortSignal,
+  });
+
+  const retryParsed = parseJson(schema, retry.text);
+  if (retryParsed !== null) {
+    return retryParsed;
+  }
+
+  console.error("JSON generation failed after retry.");
+  throw new Error("Die KI-Antwort konnte nicht als JSON gelesen werden.");
 }

@@ -698,13 +698,41 @@ export class SchemaType implements SchemaDef {
                     name: "kind",
                     type: "StudioKind"
                 },
+                status: {
+                    name: "status",
+                    type: "StudioStatus",
+                    attributes: [{ name: "@default", args: [{ name: "value", value: ExpressionUtils.literal("READY") }] }] as readonly AttributeApplication[],
+                    default: "READY" as FieldDefault
+                },
                 title: {
                     name: "title",
                     type: "String"
                 },
                 content: {
                     name: "content",
-                    type: "String"
+                    type: "String",
+                    attributes: [{ name: "@default", args: [{ name: "value", value: ExpressionUtils.literal("") }] }] as readonly AttributeApplication[],
+                    default: "" as FieldDefault
+                },
+                data: {
+                    name: "data",
+                    type: "String",
+                    optional: true
+                },
+                mediaUrl: {
+                    name: "mediaUrl",
+                    type: "String",
+                    optional: true
+                },
+                mimeType: {
+                    name: "mimeType",
+                    type: "String",
+                    optional: true
+                },
+                error: {
+                    name: "error",
+                    type: "String",
+                    optional: true
                 },
                 createdAt: {
                     name: "createdAt",
@@ -720,7 +748,7 @@ export class SchemaType implements SchemaDef {
                 }
             },
             attributes: [
-                { name: "@@index", args: [{ name: "fields", value: ExpressionUtils.array("String", [ExpressionUtils.field("notebookId"), ExpressionUtils.field("kind")]) }] },
+                { name: "@@index", args: [{ name: "fields", value: ExpressionUtils.array("String", [ExpressionUtils.field("notebookId"), ExpressionUtils.field("createdAt")]) }] },
                 { name: "@@allow", args: [{ name: "operation", value: ExpressionUtils.literal("all") }, { name: "condition", value: ExpressionUtils.binary(ExpressionUtils.binary(ExpressionUtils.member(ExpressionUtils.call("auth"), ["id"]), "!=", ExpressionUtils._null()), "&&", ExpressionUtils.binary(ExpressionUtils.member(ExpressionUtils.field("notebook"), ["ownerId"]), "==", ExpressionUtils.member(ExpressionUtils.call("auth"), ["id"]))) }] },
                 { name: "@@allow", args: [{ name: "operation", value: ExpressionUtils.literal("read") }, { name: "condition", value: ExpressionUtils.binary(ExpressionUtils.binary(ExpressionUtils.binary(ExpressionUtils.member(ExpressionUtils.call("auth"), ["shareToken"]), "!=", ExpressionUtils._null()), "&&", ExpressionUtils.binary(ExpressionUtils.member(ExpressionUtils.field("notebook"), ["shareToken"]), "!=", ExpressionUtils._null())), "&&", ExpressionUtils.binary(ExpressionUtils.member(ExpressionUtils.call("auth"), ["shareToken"]), "==", ExpressionUtils.member(ExpressionUtils.field("notebook"), ["shareToken"]))) }] }
             ] as readonly AttributeApplication[],
@@ -974,7 +1002,24 @@ export class SchemaType implements SchemaDef {
                 FAQ: "FAQ",
                 TIMELINE: "TIMELINE",
                 BRIEFING: "BRIEFING",
-                TOC: "TOC"
+                TOC: "TOC",
+                AUDIO_OVERVIEW: "AUDIO_OVERVIEW",
+                SLIDE_DECK: "SLIDE_DECK",
+                VIDEO_OVERVIEW: "VIDEO_OVERVIEW",
+                MIND_MAP: "MIND_MAP",
+                REPORT: "REPORT",
+                FLASHCARDS: "FLASHCARDS",
+                QUIZ: "QUIZ",
+                INFOGRAPHIC: "INFOGRAPHIC"
+            }
+        },
+        StudioStatus: {
+            name: "StudioStatus",
+            values: {
+                PENDING: "PENDING",
+                GENERATING: "GENERATING",
+                READY: "READY",
+                ERROR: "ERROR"
             }
         },
         AudioStatus: {

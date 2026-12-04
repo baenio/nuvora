@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
+﻿import { randomUUID } from "node:crypto";
 import type { ModelMessage } from "ai";
 import { buildChatSystemPrompt, formatContextChunks } from "@/lib/ai/prompts";
-import { isAbortError, streamTextWithFallback } from "@/lib/ai/provider";
+import { isAbortError, streamTextWithGateway } from "@/lib/ai/provider";
 import { touchSession } from "@/lib/auth/session";
 import { uniqueCitedMarkers } from "@/lib/citations";
 import { getUserDb } from "@/lib/db";
@@ -115,7 +115,7 @@ export async function POST(request: Request): Promise<Response> {
       let fullText = "";
 
       try {
-        for await (const delta of streamTextWithFallback({
+        for await (const delta of streamTextWithGateway({
           system,
           messages: modelMessages,
           maxOutputTokens: 4_500,

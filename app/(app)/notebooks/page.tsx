@@ -21,34 +21,33 @@ export default async function NotebooksPage() {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 h-14 border-b border-border/70 bg-background/85 backdrop-blur">
         <div className="flex h-full items-center justify-between gap-4 px-4 sm:px-8">
-          <Link href="/notebooks" aria-label="Zur Notebook-Übersicht">
+          <Link
+            href="/notebooks"
+            aria-label="Zur Notebook-Übersicht"
+            className="flex h-full items-center"
+          >
             <Logo />
           </Link>
-          <div className="flex items-center gap-2">
-            <NewNotebookDialog
-              trigger={
-                <Button size="sm" className="gap-1.5">
-                  <Plus className="size-4" />
-                  <span className="hidden sm:inline">Neues Notebook</span>
-                </Button>
-              }
-            />
-            <ThemeSwitcher />
-          </div>
+          <ThemeSwitcher />
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-            <Notebook className="size-3.5" />
-            Arbeitsbereich
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              <Notebook className="size-3.5" />
+              Arbeitsbereich
+            </div>
+            <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+              Deine Notebooks
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              Sammle Quellen, stelle Fragen und erstelle Lernmaterialien. Alles bleibt mit deinem
+              Konto verknüpft.
+            </p>
           </div>
-          <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Deine Notebooks</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Sammle Quellen, stelle Fragen und erstelle Lernmaterialien. Alles bleibt mit deinem
-            Konto verknüpft.
-          </p>
+          <NewNotebookDialog />
         </div>
 
         {notebooks.length === 0 ? (

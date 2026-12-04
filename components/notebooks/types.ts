@@ -1,6 +1,4 @@
-﻿import type { GeneratedAudioScript } from "@/lib/audio-schema";
-import type { MindMapData } from "@/lib/mindmap-schema";
-import type { ChatCitation, ChatUiMessage } from "@/lib/types";
+﻿import type { ChatCitation, ChatUiMessage } from "@/lib/types";
 import type { StudioKind } from "@/zenstack/models";
 
 export type WorkspaceSource = {
@@ -34,29 +32,18 @@ export type WorkspaceNote = {
   updatedAt: string;
 };
 
-export type WorkspaceOutput = {
+export type WorkspaceArtifact = {
   id: string;
   kind: StudioKind;
+  status: string;
   title: string;
   content: string;
-  updatedAt: string;
-};
-
-export type WorkspaceAudio = {
-  id: string;
-  title: string;
-  status: string;
+  data: string | null;
+  mediaUrl: string | null;
+  mimeType: string | null;
   error: string | null;
-  script: GeneratedAudioScript | null;
   createdAt: string;
-};
-
-export type WorkspaceDiscovery = {
-  id: string;
-  title: string;
-  url: string;
-  reason: string;
-  kind: string;
+  updatedAt: string;
 };
 
 export type WorkspaceData = {
@@ -70,10 +57,7 @@ export type WorkspaceData = {
   sources: WorkspaceSource[];
   messages: WorkspaceMessage[];
   notes: WorkspaceNote[];
-  outputs: WorkspaceOutput[];
-  audio: WorkspaceAudio[];
-  mindMap: MindMapData | null;
-  discoveries: WorkspaceDiscovery[];
+  artifacts: WorkspaceArtifact[];
 };
 
 export type CitationSource = ChatCitation;

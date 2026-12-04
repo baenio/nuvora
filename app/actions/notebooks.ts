@@ -4,8 +4,6 @@ import { randomBytes } from "node:crypto";
 import { del } from "@vercel/blob";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { maybeGenerateAutoSummary } from "@/lib/ai/studio";
-import { storedAudioScriptSchema } from "@/lib/audio-schema";
 import { touchSession } from "@/lib/auth/session";
 import { getUserDb } from "@/lib/db";
 import { ingestSource } from "@/lib/ingestion/pipeline";
@@ -17,8 +15,6 @@ import type {
 } from "@/lib/types";
 import { getErrorMessage, truncate } from "@/lib/utils";
 import {
-  audioDeleteSchema,
-  discoveryAddSchema,
   firstZodError,
   notebookCreateSchema,
   notebookIdSchema,
@@ -416,7 +412,6 @@ export async function noteToSource(noteId: string): Promise<ActionResult> {
           userId: user.id,
           userKind: user.kind,
         });
-        await maybeGenerateAutoSummary(user, note.notebookId);
       } catch (error) {
         console.error("Note ingestion failed", getErrorMessage(error));
       }
@@ -428,64 +423,6 @@ export async function noteToSource(noteId: string): Promise<ActionResult> {
     return {
       ok: false,
       error: `Die Notiz konnte nicht in eine Quelle umgewandelt werden.`,
-    };
-  }
-}
-
-export async function addDiscoveryAsSource(
-  notebookId: string,
-  title: string,
-  url: string,
-  reason?: string,
-): Promise<ActionResult> {
-  const user = await currentUser();
-  if (!user) {
-    return authError();
-  }
-
-  const parsed = discoveryAddSchema.safeParse({
-    notebookId,
-    title,
-    url,
-    reason,
-    kind: "WIKIPEDIA",
-  });
-  if (!parsed.success) {
-    return { ok: false, error: firstZodError(parsed.error) };
-  }
-
-  try {
-    const db = getUserDb(user);
-    const source = await db.source.create({
-      data: {
-        notebookId: parsed.data.notebookId,
-        kind: "URL",
-        status: "PENDING",
-        title: truncate(parsed.data.title, 300),
-        originalUrl: parsed.data.url,
-        wordCount: 0,
-      },
-    });
-
-    after(async () => {
-      try {
-        await ingestSource({
-          sourceId: source.id,
-          userId: user.id,
-          userKind: user.kind,
-        });
-        await maybeGenerateAutoSummary(user, notebookId);
-      } catch (error) {
-        console.error("Discovery ingestion failed", getErrorMessage(error));
-      }
-    });
-
-    revalidatePath(`/notebooks/${notebookId}`);
-    return { ok: true };
-  } catch {
-    return {
-      ok: false,
-      error: `Die Quelle konnte nicht hinzugefügt werden.`,
     };
   }
 }
@@ -505,66 +442,25 @@ export async function deleteStudioOutput(outputId: string): Promise<ActionResult
     const db = getUserDb(user);
     const output = await db.studioOutput.findFirst({
       where: { id: parsed.data.outputId },
-      select: { notebookId: true },
+      select: { notebookId: true, mediaUrl: true },
     });
     if (!output) {
       return { ok: false, error: "Ausgabe nicht gefunden." };
     }
     await db.studioOutput.delete({ where: { id: parsed.data.outputId } });
+    if (output.mediaUrl) {
+      try {
+        await del(output.mediaUrl);
+      } catch {
+        // Best-effort media cleanup.
+      }
+    }
     revalidatePath(`/notebooks/${output.notebookId}`);
     return { ok: true };
   } catch {
     return {
       ok: false,
       error: `Die Ausgabe konnte nicht gelöscht werden.`,
-    };
-  }
-}
-
-export async function deleteAudioOverview(audioId: string): Promise<ActionResult> {
-  const user = await currentUser();
-  if (!user) {
-    return authError();
-  }
-
-  const parsed = audioDeleteSchema.safeParse({ audioId });
-  if (!parsed.success) {
-    return { ok: false, error: firstZodError(parsed.error) };
-  }
-
-  try {
-    const db = getUserDb(user);
-    const audio = await db.audioOverview.findFirst({
-      where: { id: parsed.data.audioId },
-      select: { id: true, notebookId: true, script: true },
-    });
-    if (!audio) {
-      return { ok: false, error: "Audio-Übersicht nicht gefunden." };
-    }
-
-    const parsedScript = storedAudioScriptSchema.safeParse(audio.script);
-    const urls = parsedScript.success
-      ? parsedScript.data.lines
-          .map((line) => line.audioUrl)
-          .filter((url): url is string => Boolean(url))
-      : [];
-
-    await db.audioOverview.delete({ where: { id: audio.id } });
-
-    if (urls.length > 0) {
-      try {
-        await del(urls);
-      } catch {
-        // Best-effort blob cleanup.
-      }
-    }
-
-    revalidatePath(`/notebooks/${audio.notebookId}`);
-    return { ok: true };
-  } catch {
-    return {
-      ok: false,
-      error: `Die Audio-Übersicht konnte nicht gelöscht werden.`,
     };
   }
 }

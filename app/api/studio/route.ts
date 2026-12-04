@@ -1,6 +1,9 @@
-﻿import { generateStudioOutput } from "@/lib/ai/studio";
+﻿import { after } from "next/server";
+import { generateArtifact } from "@/lib/ai/artifacts";
+import { ARTIFACT_LABELS } from "@/lib/artifacts";
 import { touchSession } from "@/lib/auth/session";
-import { firstZodError, studioGenerateSchema } from "@/lib/validation";
+import { getUserDb } from "@/lib/db";
+import { artifactGenerateSchema, firstZodError } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -18,18 +21,67 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "Ungültige Anfrage." }, { status: 400 });
   }
 
-  const parsed = studioGenerateSchema.safeParse(payload);
+  const parsed = artifactGenerateSchema.safeParse(payload);
   if (!parsed.success) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
   }
 
-  try {
-    const output = await generateStudioOutput(user, parsed.data.notebookId, parsed.data.kind);
-    return Response.json({ output });
-  } catch {
+  const { notebookId, kind, sourceIds, noteIds } = parsed.data;
+  const db = getUserDb(user);
+
+  const notebook = await db.notebook.findFirst({
+    where: { id: notebookId },
+    select: { id: true },
+  });
+
+  if (!notebook) {
+    return Response.json({ error: "Notebook nicht gefunden." }, { status: 404 });
+  }
+
+  const [sourceCount, noteCount] = await Promise.all([
+    db.source.count({
+      where: { notebookId, id: { in: sourceIds }, status: "READY" },
+    }),
+    db.note.count({ where: { notebookId, id: { in: noteIds } } }),
+  ]);
+
+  if (sourceCount + noteCount === 0) {
     return Response.json(
-      { error: `Die Studio-Ausgabe konnte nicht erstellt werden.` },
-      { status: 500 },
+      { error: "Wähle mindestens eine fertig verarbeitete Quelle oder Notiz aus." },
+      { status: 400 },
     );
   }
+
+  const artifact = await db.studioOutput.create({
+    data: {
+      notebookId,
+      kind,
+      status: "GENERATING",
+      title: ARTIFACT_LABELS[kind],
+      content: "",
+    },
+  });
+
+  after(async () => {
+    await generateArtifact({
+      artifactId: artifact.id,
+      user,
+      notebookId,
+      kind,
+      sourceIds,
+      noteIds,
+    });
+  });
+
+  return Response.json(
+    {
+      artifact: {
+        id: artifact.id,
+        kind: artifact.kind,
+        title: artifact.title,
+        status: artifact.status,
+      },
+    },
+    { status: 202 },
+  );
 }

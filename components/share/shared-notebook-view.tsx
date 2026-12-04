@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { WorkspaceOutput, WorkspaceSource } from "@/components/notebooks/types";
+import type { WorkspaceSource } from "@/components/notebooks/types";
 import { CopySharedButton } from "@/components/share/copy-shared-button";
 import { Logo } from "@/components/shell/logo";
 import { SOURCE_KIND_LABELS, SourceViewer } from "@/components/sources/source-viewer";
@@ -20,7 +20,13 @@ export function SharedNotebookView({
 }: {
   notebook: { title: string; description: string | null };
   sources: WorkspaceSource[];
-  outputs: WorkspaceOutput[];
+  outputs: Array<{
+    id: string;
+    kind: string;
+    title: string;
+    content: string;
+    updatedAt: string;
+  }>;
   shareToken: string;
 }) {
   const [viewerOpen, setViewerOpen] = useState(false);

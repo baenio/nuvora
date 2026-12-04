@@ -1,4 +1,4 @@
-import Image from "next/image";
+﻿import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 export function Logo({ className, showText = true }: { className?: string; showText?: boolean }) {
@@ -7,13 +7,13 @@ export function Logo({ className, showText = true }: { className?: string; showT
       <Image
         src="/android-chrome-192x192.png"
         alt={showText ? "" : "NotebookLM"}
-        width={32}
-        height={32}
-        className="size-8 object-contain"
+        width={36}
+        height={36}
+        className="size-9 object-contain"
         priority
       />
       {showText ? (
-        <span className="text-[15px] font-semibold tracking-[-0.015em]">NotebookLM</span>
+        <span className="text-base font-semibold leading-none tracking-[-0.015em]">NotebookLM</span>
       ) : null}
     </span>
   );

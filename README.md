@@ -1,4 +1,4 @@
-# NotebookLM Clone
+﻿# NotebookLM Clone
 
 **Live demo:** https://notebooklm-de.vercel.app
 
@@ -15,11 +15,11 @@ The application UI, all labels, errors and AI output are in German. The codebase
 - **Sources:** PDF, DOCX, TXT, Markdown, pasted text, websites, YouTube transcripts and audio files; real Vercel Blob uploads.
 - **Ingestion:** text extraction, page-aware chunking, AI embeddings with a deterministic local fallback, background processing after the HTTP response.
 - **Grounded chat:** hybrid semantic + lexical retrieval, SSE streaming, inline citations linked to the exact source passage, suggested follow-ups.
-- **Studio:** summary, study guide, FAQ, timeline, briefing document and table of contents.
-- **Audio Overview:** generated German two-speaker dialogue with Vercel AI Gateway TTS, plus browser speech synthesis fallback when TTS rate limits are hit.
-- **More:** notes with pinning and note-to-source conversion, source mind map, Wikipedia-backed Discovery, source viewer with highlight-to-chat, and one-click copying of a shared notebook into the current account.
+- **Studio:** a single creation menu for Audio Overview, slide deck, Video Overview, mind map, report, flashcards, quiz and infographic. Artifacts appear immediately with a generating state and open in dedicated viewers.
+- **Notes:** notes live directly below sources with the same search, add and selection controls; new notes are selected by default and feed Studio generation.
+- **More:** source viewer with highlight-to-chat, pinned notes, note-to-source conversion, source search, an AI Gateway credit chip and one-click copying of a shared notebook into the current account.
 - **Header navigation:** one persistent header keeps the theme switcher visible on the notebook overview and inside notebooks; a back button returns to the overview.
-- **Searchable sources:** the source sidebar has a magnifier search field, default-selected sources and a compact three-column workspace with equal source and Studio sidebars.
+- **Searchable panels:** sources, notes and Studio each have a search field, add button, empty state and selection-aware context. Sources and notes show active counts such as “3 von 5 aktiv”.
 - **UI:** Roboto throughout, Tailwind CSS 4, shadcn/ui components, lucide icons, responsive mobile-to-desktop layout, light/dark mode, German copy throughout.
 
 ## Stack
@@ -30,7 +30,7 @@ The application UI, all labels, errors and AI output are in German. The codebase
 | UI         | Tailwind CSS 4, shadcn/ui primitives, Radix UI, lucide-react, sonner |
 | Database   | Neon Postgres                                                        |
 | Data / API | ZenStack v3 (ZModel, access policies, policy plugin, RPC CRUD API)   |
-| AI         | Vercel AI SDK 7, Vercel AI Gateway (free tier), OpenCode Go fallback |
+| AI         | Vercel AI SDK 7, Vercel AI Gateway                                   |
 | Storage    | Vercel Blob (private)                                                |
 | Validation | Zod 4 on every API route and server action                           |
 | Quality    | Biome (lint + format), Vitest, GitHub Actions                        |
@@ -38,13 +38,11 @@ The application UI, all labels, errors and AI output are in German. The codebase
 
 ## AI routing
 
-Chat, Studio, mind map, Discovery and Audio scripts use the Vercel AI Gateway model `nvidia/nemotron-3.5-lightning-free` first.
-
-If the gateway reports a quota, rate-limit or free-tier error, or returns an empty answer, the same request is retried through OpenCode Go with `deepseek-v4.1-flash`. The streaming interface is identical, so the fallback is invisible to the user. In production, the Gateway is authenticated through Vercel OIDC, so no long-lived gateway key is required.
+Chat, Studio artifacts and audio scripts use the Vercel AI Gateway model `nvidia/nemotron-3.5-lightning-free`. In production the Gateway is authenticated through Vercel OIDC, so no long-lived gateway key is required. If the Gateway quota is exhausted, the request returns a German error; there is no secondary AI provider.
 
 Embeddings use `alibaba/qwen3-embedding-0.6b` through the Gateway. If embeddings fail, ingestion falls back to a deterministic 1024-dimensional hashed bag-of-words embedding. Retrieval compares each chunk in its own embedding space and combines cosine similarity with lexical overlap.
 
-TTS uses one Gateway request per Audio Overview to stay within the free-tier limit of five speech requests per minute. If TTS fails, the script is still saved and the UI uses the browser's German speech synthesis voices with different pitches for the two speakers.
+Audio and Video Overviews use one Gateway TTS request per artifact. If speech generation fails, the artifact is marked with a German error and can be recreated.
 
 ## Architecture
 
@@ -55,13 +53,13 @@ app/
   share/[token]/              public read-only notebook
   api/chat/                   SSE chat stream and follow-up suggestions
   api/sources/                uploads and background ingestion trigger
-  api/studio|audio|mindmap|discovery/
+  api/studio/                 artifact creation, status and media
   api/model/[...path]/        policy-enforced ZenStack RPC CRUD API
   actions/                    typed server actions for CRUD
-components/                   shadcn/ui, workspace, studio, chat, sources
+components/                   shadcn/ui, workspace, artifact viewers, chat, sources, notes
 lib/
   auth/                       anonymous workspace bootstrap, signed sessions, guards
-  ai/                         Gateway/OpenCode routing, prompts, generation
+  ai/                         Gateway routing, prompts and artifact generation
   ingestion/                  extraction (including YouTube captions/description) and pipeline
   sample-workspace.ts         food/drink sample notebook seeded per anonymous account
   retrieval.ts                hybrid retrieval
@@ -79,7 +77,7 @@ tests/                        Vitest unit tests
 `zenstack/schema.zmodel` declares a `type Auth` with `id`, `role` and `shareToken`. Session requests bind `$setAuth({ id, role, shareToken: null })`; public share requests bind `$setAuth({ id: null, role: "GUEST", shareToken })`.
 
 - Notebooks and all child rows allow full access only when `auth().id == notebook.ownerId`.
-- Public share tokens allow read-only access to a notebook, its sources, chunks and shared Studio outputs.
+- Public share tokens allow read-only access to a notebook, its sources, chunks and shared reports.
 - `User` and `Session` are not exposed through the RPC API.
 - Every anonymous account is an ordinary owner row and can only read its own data.
 
@@ -128,15 +126,7 @@ vercel link
 vercel env pull .env.local
 ```
 
-This writes a short-lived OIDC token. Alternatively set `AI_GATEWAY_API_KEY` to a Gateway API key. Configure the OpenCode Go fallback:
-
-```dotenv
-OPENCODE_API_KEY=...
-OPENCODE_BASE_URL=https://opencode.ai/zen/go/v1
-OPENCODE_MODEL=deepseek-v4.1-flash
-```
-
-If no fallback key is present, quota errors surface as a German error instead of switching providers.
+This writes a short-lived OIDC token. Alternatively set `AI_GATEWAY_API_KEY` to a Gateway API key. The app uses the Gateway exclusively.
 
 ### 4. Vercel Blob
 
@@ -192,7 +182,6 @@ Open `http://localhost:3000`. The app prepares an anonymous workspace with five 
    - `DATABASE_URL_UNPOOLED`
    - `SESSION_SECRET`
    - `BLOB_READ_WRITE_TOKEN`
-   - `OPENCODE_API_KEY`, `OPENCODE_BASE_URL`, `OPENCODE_MODEL`
    - optionally `AI_GATEWAY_API_KEY` and `NEXT_PUBLIC_APP_URL`
 4. Connect a private Vercel Blob store. The Gateway uses the automatically injected OIDC token.
 5. Apply migrations against the production database:
@@ -227,10 +216,11 @@ The workflow uses disposable placeholder database values; no live Neon connectio
 ## Operational notes
 
 - **Upload limit:** 4 MB per file to stay within Vercel's serverless request body limit. The limit is enforced in the UI and API with German error messages.
-- **YouTube:** the extractor reads the watch page's caption tracks directly; if captions are unavailable it falls back to the video description. Sources that still cannot be read show error details with a retry action.
-- **Audio rate limits:** the free Gateway TTS tier allows five requests per minute. Audio Overview makes one full-dialogue request and falls back to browser voices if the request is denied.
-- **Private blobs:** uploaded files and generated MP3s are never public. The source viewer and `/api/audio/[id]/full` require an authenticated owner session.
-- **Share links:** tokens are 24 random bytes encoded as base64url. They can be revoked at any time from the share dialog. The public share page can copy the notebook, its sources and its shared Studio outputs into the visitor's own anonymous account.
+- **YouTube:** the extractor reads the watch page's caption tracks directly; if captions are unavailable it falls back to the video description and an Innertube/Jina Reader description fallback. Sources that still cannot be read show error details with a retry action.
+- **Audio rate limits:** the free Gateway TTS tier allows five requests per minute. Each Audio or Video Overview makes one speech request.
+- **AI Gateway credits:** the remaining balance is fetched server-side through Vercel OIDC and shown in a floating chip; no Gateway token reaches the browser.
+- **Private blobs:** uploaded files and generated MP3s are never public. The source viewer and `/api/studio/[id]/media` require an authenticated owner session.
+- **Share links:** tokens are 24 random bytes encoded as base64url. They can be revoked at any time from the share dialog. The public share page can copy the notebook, its sources and its shared reports into the visitor's own anonymous account.
 - **Sample workspace:** every new anonymous account receives an "Essen & Trinken" notebook with five sources of different types: a PDF file, pasted text, a website, a YouTube video and an audio file. They are created as pending rows and processed by the same ingestion pipeline as manual sources. All sources start selected.
 - **Anonymous cleanup:** anonymous accounts keep their data only through the signed session cookie. Add a scheduled cleanup job if you need to remove inactive accounts after a retention period.
 

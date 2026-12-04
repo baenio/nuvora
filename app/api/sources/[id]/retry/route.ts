@@ -1,6 +1,5 @@
-import { revalidatePath } from "next/cache";
+﻿import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { maybeGenerateAutoSummary } from "@/lib/ai/studio";
 import { touchSession } from "@/lib/auth/session";
 import { getUserDb } from "@/lib/db";
 import { ingestSource } from "@/lib/ingestion/pipeline";
@@ -21,7 +20,7 @@ export async function POST(
   const { id } = await params;
   const parsedId = idParamSchema.safeParse(id);
   if (!parsedId.success) {
-    return Response.json({ error: "Ungültige Quellen-ID." }, { status: 400 });
+    return Response.json({ error: "UngÃ¼ltige Quellen-ID." }, { status: 400 });
   }
 
   const db = getUserDb(user);
@@ -45,7 +44,6 @@ export async function POST(
         fileName: source.fileName ?? undefined,
         mimeType: source.mimeType ?? undefined,
       });
-      await maybeGenerateAutoSummary(user, source.notebookId);
     } catch (error) {
       console.error("Retry ingestion failed", error);
     }

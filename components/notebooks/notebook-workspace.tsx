@@ -18,6 +18,7 @@ import { ChatPanel } from "@/components/chat/chat-panel";
 import { NewNotebookDialog } from "@/components/notebooks/new-notebook-dialog";
 import { NotebookMenu } from "@/components/notebooks/notebook-menu";
 import type { WorkspaceData, WorkspaceSource } from "@/components/notebooks/types";
+import { NotesPanel } from "@/components/notes/notes-panel";
 import { SourceViewer } from "@/components/sources/source-viewer";
 import { SourcesPanel } from "@/components/sources/sources-panel";
 import { StudioPanel } from "@/components/studio/studio-panel";
@@ -44,6 +45,15 @@ const statusResponseSchema = z.object({
       errorMessage: z.string().nullable(),
     }),
   ),
+  artifacts: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      kind: z.string(),
+      status: z.string(),
+      error: z.string().nullable(),
+    }),
+  ),
 });
 
 type MobileTab = "sources" | "chat" | "studio";
@@ -54,12 +64,17 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     data.sources.map((source) => source.id),
   );
+  const [selectedNoteIds, setSelectedNoteIds] = useState<string[]>(() =>
+    data.notes.map((note) => note.id),
+  );
   const [composer, setComposer] = useState("");
   const [mobileTab, setMobileTab] = useState<MobileTab>("chat");
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerSource, setViewerSource] = useState<WorkspaceSource | null>(null);
   const [viewerChunkId, setViewerChunkId] = useState<string | null>(null);
+  const [newNotebookOpen, setNewNotebookOpen] = useState(false);
   const knownIdsRef = useRef(new Set(data.sources.map((source) => source.id)));
+  const knownNoteIdsRef = useRef(new Set(data.notes.map((note) => note.id)));
 
   useEffect(() => {
     const newSourceIds = data.sources
@@ -77,12 +92,32 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
     });
   }, [data.sources]);
 
-  const statusKey = sources.map((source) => `${source.id}:${source.status}`).join("|");
+  useEffect(() => {
+    const newNoteIds = data.notes
+      .filter((note) => !knownNoteIdsRef.current.has(note.id))
+      .map((note) => note.id);
+    knownNoteIdsRef.current = new Set(data.notes.map((note) => note.id));
+
+    setSelectedNoteIds((previous) => {
+      const next = new Set(previous);
+      for (const id of newNoteIds) {
+        next.add(id);
+      }
+      return [...next].filter((id) => data.notes.some((note) => note.id === id));
+    });
+  }, [data.notes]);
+
+  const statusKey = [
+    ...sources.map((source) => `${source.id}:${source.status}`),
+    ...data.artifacts.map((artifact) => `${artifact.id}:${artifact.status}`),
+  ].join("|");
 
   useEffect(() => {
-    const hasPending = sources.some(
-      (source) => source.status === "PENDING" || source.status === "PROCESSING",
-    );
+    const hasPending =
+      sources.some((source) => source.status === "PENDING" || source.status === "PROCESSING") ||
+      data.artifacts.some(
+        (artifact) => artifact.status === "PENDING" || artifact.status === "GENERATING",
+      );
     if (!hasPending) {
       return;
     }
@@ -135,6 +170,18 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
           toast.error("Eine Quelle konnte nicht verarbeitet werden.");
           router.refresh();
         }
+
+        const artifactChanged = parsed.data.artifacts.some((artifact) => {
+          const previous = data.artifacts.find((entry) => entry.id === artifact.id);
+          return (
+            (artifact.status === "READY" || artifact.status === "ERROR") &&
+            previous?.status !== artifact.status
+          );
+        });
+
+        if (artifactChanged) {
+          router.refresh();
+        }
       } catch {
         // Polling is best-effort; the next tick retries.
       }
@@ -152,8 +199,6 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
       window.clearInterval(interval);
     };
   }, [statusKey, data.notebook.id, router]);
-
-  const readySources = sources.filter((source) => source.status === "READY").length;
 
   function openSource(source: WorkspaceSource, chunkId: string | null = null) {
     setViewerSource(source);
@@ -181,7 +226,7 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden">
-      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/90 px-3 backdrop-blur sm:px-4">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/90 px-4 backdrop-blur sm:px-8">
         <div className="flex min-w-0 items-center gap-1">
           <Button asChild variant="ghost" size="icon-sm" aria-label="Zurück zu den Notebooks">
             <Link href="/notebooks">
@@ -214,6 +259,10 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setNewNotebookOpen(true)}>
+                <Plus className="size-4" />
+                Neues Notebook
+              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/notebooks">Alle Notebooks</Link>
               </DropdownMenuItem>
@@ -222,14 +271,6 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
         </div>
 
         <div className="flex items-center gap-1">
-          <NewNotebookDialog
-            trigger={
-              <Button variant="ghost" size="sm" className="gap-1.5">
-                <Plus className="size-4" />
-                <span className="hidden sm:inline">Neues Notebook</span>
-              </Button>
-            }
-          />
           <NotebookMenu
             notebookId={data.notebook.id}
             title={data.notebook.title}
@@ -247,22 +288,39 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
             mobileTab === "sources" ? "flex flex-1" : "hidden",
           )}
         >
-          <SourcesPanel
-            notebookId={data.notebook.id}
-            sources={sources}
-            selectedIds={selectedIds}
-            onToggle={(sourceId) =>
-              setSelectedIds((previous) =>
-                previous.includes(sourceId)
-                  ? previous.filter((id) => id !== sourceId)
-                  : [...previous, sourceId],
-              )
-            }
-            onToggleAll={(selected) =>
-              setSelectedIds(selected ? sources.map((source) => source.id) : [])
-            }
-            onOpenSource={(source) => openSource(source)}
-          />
+          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1.25fr)_minmax(0,1fr)] divide-y divide-border/70">
+            <SourcesPanel
+              notebookId={data.notebook.id}
+              sources={sources}
+              selectedIds={selectedIds}
+              onToggle={(sourceId) =>
+                setSelectedIds((previous) =>
+                  previous.includes(sourceId)
+                    ? previous.filter((id) => id !== sourceId)
+                    : [...previous, sourceId],
+                )
+              }
+              onToggleAll={(selected) =>
+                setSelectedIds(selected ? sources.map((source) => source.id) : [])
+              }
+              onOpenSource={(source) => openSource(source)}
+            />
+            <NotesPanel
+              notebookId={data.notebook.id}
+              notes={data.notes}
+              selectedIds={selectedNoteIds}
+              onToggle={(noteId) =>
+                setSelectedNoteIds((previous) =>
+                  previous.includes(noteId)
+                    ? previous.filter((id) => id !== noteId)
+                    : [...previous, noteId],
+                )
+              }
+              onToggleAll={(selected) =>
+                setSelectedNoteIds(selected ? data.notes.map((note) => note.id) : [])
+              }
+            />
+          </div>
         </aside>
 
         <div
@@ -289,12 +347,9 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
         >
           <StudioPanel
             notebookId={data.notebook.id}
-            outputs={data.outputs}
-            audio={data.audio}
-            mindMap={data.mindMap}
-            discoveries={data.discoveries}
-            notes={data.notes}
-            readySources={readySources}
+            artifacts={data.artifacts}
+            selectedSourceIds={selectedIds}
+            selectedNoteIds={selectedNoteIds}
           />
         </aside>
       </div>
@@ -319,6 +374,8 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
           onClick={() => setMobileTab("studio")}
         />
       </nav>
+
+      <NewNotebookDialog open={newNotebookOpen} onOpenChange={setNewNotebookOpen} />
 
       <SourceViewer
         source={viewerSource}

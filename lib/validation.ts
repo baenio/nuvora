@@ -1,4 +1,5 @@
 ﻿import { z } from "zod";
+import { artifactKindSchema } from "@/lib/artifacts";
 
 const idSchema = z.string().min(1).max(64);
 export const idParamSchema = z
@@ -106,6 +107,17 @@ export const studioGenerateSchema = z.object({
   notebookId: idSchema,
   kind: studioKindSchema,
 });
+
+export const artifactGenerateSchema = z
+  .object({
+    notebookId: idSchema,
+    kind: artifactKindSchema,
+    sourceIds: z.array(idSchema).max(200).default([]),
+    noteIds: z.array(idSchema).max(200).default([]),
+  })
+  .refine((value) => value.sourceIds.length + value.noteIds.length > 0, {
+    message: "Wähle mindestens eine Quelle oder Notiz aus.",
+  });
 
 export const studioDeleteSchema = z.object({
   outputId: idSchema,

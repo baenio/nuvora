@@ -50,6 +50,21 @@ enum StudioKind {
     TIMELINE
     BRIEFING
     TOC
+    AUDIO_OVERVIEW
+    SLIDE_DECK
+    VIDEO_OVERVIEW
+    MIND_MAP
+    REPORT
+    FLASHCARDS
+    QUIZ
+    INFOGRAPHIC
+}
+
+enum StudioStatus {
+    PENDING
+    GENERATING
+    READY
+    ERROR
 }
 
 enum AudioStatus {
@@ -207,16 +222,21 @@ model Note {
 }
 
 model StudioOutput {
-    id         String     @id @default(cuid())
-    notebook   Notebook   @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+    id         String       @id @default(cuid())
+    notebook   Notebook     @relation(fields: [notebookId], references: [id], onDelete: Cascade)
     notebookId String
     kind       StudioKind
+    status     StudioStatus @default(READY)
     title      String
-    content    String
-    createdAt  DateTime   @default(now())
-    updatedAt  DateTime   @updatedAt
+    content    String       @default("")
+    data       String?
+    mediaUrl   String?
+    mimeType   String?
+    error      String?
+    createdAt  DateTime     @default(now())
+    updatedAt  DateTime     @updatedAt
 
-    @@index([notebookId, kind])
+    @@index([notebookId, createdAt])
     @@allow("all", auth().id != null && notebook.ownerId == auth().id)
     @@allow("read", auth().shareToken != null && notebook.shareToken != null && auth().shareToken == notebook.shareToken)
 }

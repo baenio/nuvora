@@ -2,7 +2,6 @@
 import { put } from "@vercel/blob";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { maybeGenerateAutoSummary } from "@/lib/ai/studio";
 import { type SessionUser, touchSession } from "@/lib/auth/session";
 import { MAX_UPLOAD_BYTES } from "@/lib/constants";
 import { getUserDb } from "@/lib/db";
@@ -90,7 +89,7 @@ export async function POST(request: Request): Promise<Response> {
         },
       });
 
-      scheduleIngestion(source.id, user, notebookId);
+      scheduleIngestion(source.id, user);
       revalidatePath(`/notebooks/${notebookId}`);
       return Response.json({ sourceId: source.id }, { status: 201 });
     }
@@ -121,7 +120,7 @@ export async function POST(request: Request): Promise<Response> {
         },
       });
 
-      scheduleIngestion(source.id, user, notebookId);
+      scheduleIngestion(source.id, user);
       revalidatePath(`/notebooks/${notebookId}`);
       return Response.json({ sourceId: source.id }, { status: 201 });
     }
@@ -194,7 +193,7 @@ export async function POST(request: Request): Promise<Response> {
         },
       });
 
-      scheduleIngestion(source.id, user, notebookId, {
+      scheduleIngestion(source.id, user, {
         buffer,
         fileName: file.name,
         mimeType: file.type || "application/octet-stream",
@@ -212,7 +211,6 @@ export async function POST(request: Request): Promise<Response> {
 function scheduleIngestion(
   sourceId: string,
   user: SessionUser,
-  notebookId: string,
   extra?: { buffer?: Uint8Array; fileName?: string; mimeType?: string },
 ): void {
   after(async () => {
@@ -223,7 +221,6 @@ function scheduleIngestion(
         userKind: user.kind,
         ...extra,
       });
-      await maybeGenerateAutoSummary(user, notebookId);
     } catch (error) {
       console.error("Ingestion failed", getErrorMessage(error));
     }
