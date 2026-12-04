@@ -1,6 +1,6 @@
 {
-  "name": "NotebookLM",
-  "short_name": "NotebookLM",
+  "name": "Nuvora",
+  "short_name": "Nuvora",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
@@ -13,7 +13,7 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff",
+  "theme_color": "#0b0b14",
+  "background_color": "#0b0b14",
   "display": "standalone"
 }

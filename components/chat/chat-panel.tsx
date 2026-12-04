@@ -321,8 +321,8 @@ function EmptyChat({ onPick }: { onPick: (text: string) => void }) {
       </span>
       <h2 className="text-2xl font-semibold tracking-[-0.02em]">Frag deine Quellen</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        NotebookLM antwortet nur auf Grundlage der ausgewählten Quellen und verlinkt jede Aussage
-        mit der passenden Textstelle.
+        Nuvora antwortet nur auf Grundlage der ausgewählten Quellen und verlinkt jede Aussage mit
+        der passenden Textstelle.
       </p>
       <div className="mt-5 flex w-full flex-col gap-2">
         {STARTERS.map((starter) => (

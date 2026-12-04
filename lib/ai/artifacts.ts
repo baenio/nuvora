@@ -20,7 +20,7 @@ import { generateTextWithGateway } from "./provider";
 import { synthesizeSpeech, uploadSpeech } from "./speech";
 
 const SYSTEM_PROMPT =
-  "Du bist NotebookLM und erstellst deutschsprachige Lern- und Arbeitsmaterialien ausschließlich aus den bereitgestellten Quellen und Notizen. Erfinde keine Fakten. Antworte nur auf Deutsch.";
+  "Du bist Nuvora und erstellst deutschsprachige Lern- und Arbeitsmaterialien ausschließlich aus den bereitgestellten Quellen und Notizen. Erfinde keine Fakten. Antworte nur auf Deutsch.";
 
 function promptFor(kind: ArtifactKind, notebookTitle: string, context: string): string {
   const base = `Notebook: ${notebookTitle}\n\nQuellen und Notizen:\n${context}`;

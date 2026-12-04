@@ -2,19 +2,37 @@
 import { cn } from "@/lib/utils";
 
 export function Logo({ className, showText = true }: { className?: string; showText?: boolean }) {
-  return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+  if (!showText) {
+    return (
       <Image
         src="/android-chrome-192x192.png"
-        alt={showText ? "" : "NotebookLM"}
+        alt="Nuvora"
         width={36}
         height={36}
-        className="size-9 object-contain"
+        className={cn("size-9 object-contain", className)}
         priority
       />
-      {showText ? (
-        <span className="text-base font-semibold leading-none tracking-[-0.015em]">NotebookLM</span>
-      ) : null}
+    );
+  }
+
+  return (
+    <span className={cn("inline-flex items-center", className)}>
+      <Image
+        src="/nuvora-logotype.png"
+        alt="Nuvora"
+        width={1577}
+        height={320}
+        className="h-8 w-auto dark:hidden sm:h-9"
+        priority
+      />
+      <Image
+        src="/nuvora-logotype-dark.png"
+        alt="Nuvora"
+        width={1577}
+        height={320}
+        className="hidden h-8 w-auto dark:block sm:h-9"
+        priority
+      />
     </span>
   );
 }

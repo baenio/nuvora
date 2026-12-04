@@ -82,7 +82,7 @@ export async function fetchPublicUrl(input: string): Promise<Response> {
       redirect: "manual",
       headers: {
         "user-agent":
-          "Mozilla/5.0 (compatible; NotebookLM/1.0; +https://notebooklm.google.com) AppleWebKit/537.36",
+          "Mozilla/5.0 (compatible; Nuvora/1.0; +https://nuvora.google.com) AppleWebKit/537.36",
         accept: "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
         "accept-language": "de-DE,de;q=0.9",
       },

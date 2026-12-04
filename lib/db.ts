@@ -8,13 +8,13 @@ import { schema } from "@/zenstack/schema";
 import { getServerEnv } from "./env";
 
 type GlobalWithPool = typeof globalThis & {
-  __notebooklmPool?: Pool;
+  __nuvoraPool?: Pool;
 };
 
 function getPool(): Pool {
   const globalStore = globalThis as GlobalWithPool;
-  if (globalStore.__notebooklmPool) {
-    return globalStore.__notebooklmPool;
+  if (globalStore.__nuvoraPool) {
+    return globalStore.__nuvoraPool;
   }
 
   const pool = new Pool({
@@ -26,7 +26,7 @@ function getPool(): Pool {
   });
 
   if (process.env.NODE_ENV !== "production") {
-    globalStore.__notebooklmPool = pool;
+    globalStore.__nuvoraPool = pool;
   }
 
   return pool;

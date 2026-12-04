@@ -1,8 +1,8 @@
 {
-  "name": "notebooklm-de",
+  "name": "nuvora",
   "version": "1.0.0",
   "private": true,
-  "description": "A production-grade, German-first NotebookLM clone built with Next.js, Neon, ZenStack and the Vercel AI SDK.",
+  "description": "A source-grounded AI research workspace built with Next.js, Neon, ZenStack and the Vercel AI SDK.",
   "engines": {
     "node": ">=22"
   },

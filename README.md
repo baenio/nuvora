@@ -1,95 +1,82 @@
-﻿# NotebookLM Clone
+﻿# Nuvora
 
-**Live demo:** https://notebooklm-de.vercel.app
+**Live:** https://nuvora.baen.io  
+**Repository:** https://github.com/baenio/nuvora
 
-A production-grade, German-first clone of Google NotebookLM built from scratch with Next.js, Neon Postgres, ZenStack v3, the Vercel AI SDK and Vercel Blob.
+Nuvora is a source-grounded AI research workspace. Bring documents, web pages, videos and notes together, ask questions with citations, and turn the selected material into audio, slides, quizzes, reports and more.
 
-The application UI, all labels, errors and AI output are in German. The codebase, identifiers, comments and this README are in English.
+## What it does
 
-## Highlights
-
-- **Zero-friction onboarding:** visiting the app creates an anonymous account bound to a signed httpOnly session cookie and seeds a sample notebook about food and drinks. There is no login screen.
-- **Signed, rotating sessions:** HMAC-signed cookie, SHA-256 token hash in Postgres, 30-day expiry and 15-minute rotation.
-- **ZenStack v3 access control:** every app row is scoped to the current anonymous session owner at the ORM layer.
-- **Notebooks:** create, rename, delete, list and read-only sharing through an opaque link.
-- **Sources:** PDF, DOCX, TXT, Markdown, pasted text, websites, YouTube transcripts and audio files; real Vercel Blob uploads.
-- **Ingestion:** text extraction, page-aware chunking, AI embeddings with a deterministic local fallback, background processing after the HTTP response.
-- **Grounded chat:** hybrid semantic + lexical retrieval, SSE streaming, inline citations linked to the exact source passage, suggested follow-ups.
-- **Studio:** a single creation menu for Audio Overview, slide deck, Video Overview, mind map, report, flashcards, quiz and infographic. Artifacts appear immediately with a generating state and open in dedicated viewers.
-- **Notes:** notes live directly below sources with the same search, add and selection controls; new notes are selected by default and feed Studio generation.
-- **More:** source viewer with highlight-to-chat, pinned notes, note-to-source conversion, source search, an AI Gateway credit chip and one-click copying of a shared notebook into the current account.
-- **Header navigation:** one persistent header keeps the theme switcher visible on the notebook overview and inside notebooks; a back button returns to the overview.
-- **Searchable panels:** sources, notes and Studio each have a search field, add button, empty state and selection-aware context. Sources and notes show active counts such as “3 von 5 aktiv”.
-- **UI:** Roboto throughout, Tailwind CSS 4, shadcn/ui components, lucide icons, responsive mobile-to-desktop layout, light/dark mode, German copy throughout.
+- **Start instantly.** No login screen. Visiting the app creates an anonymous workspace with a signed httpOnly session and a sample notebook.
+- **Collect sources.** Upload PDF, DOCX, TXT and Markdown files, paste text, add websites, YouTube videos and audio.
+- **Process everything.** Files are stored privately in Vercel Blob, extracted, chunked, embedded and indexed by the same ingestion pipeline used for manual sources.
+- **Chat with citations.** Streaming answers are grounded in the selected sources, with inline citation chips that open the exact passage.
+- **Keep notes close.** Create, pin, edit and select notes below the source list. Notes feed Studio generation.
+- **Create with Studio.** A single creation menu produces:
+  - Audio Overview
+  - Foliensatz
+  - Video-Übersicht
+  - Mindmap
+  - Bericht
+  - Lernkarten
+  - Quiz
+  - Infografik
+- **See progress.** Artifacts appear immediately with a generating state and open in dedicated viewers once ready.
+- **Share and copy.** Publish a read-only notebook link, or copy a shared notebook into your own account.
+- **Work anywhere.** Responsive layout, dark mode and a floating account-free header.
 
 ## Stack
 
-| Layer      | Choice                                                               |
-| ---------- | -------------------------------------------------------------------- |
-| Framework  | Next.js 16 App Router, React 19, TypeScript strict                   |
-| UI         | Tailwind CSS 4, shadcn/ui primitives, Radix UI, lucide-react, sonner |
-| Database   | Neon Postgres                                                        |
-| Data / API | ZenStack v3 (ZModel, access policies, policy plugin, RPC CRUD API)   |
-| AI         | Vercel AI SDK 7, Vercel AI Gateway                                   |
-| Storage    | Vercel Blob (private)                                                |
-| Validation | Zod 4 on every API route and server action                           |
-| Quality    | Biome (lint + format), Vitest, GitHub Actions                        |
-| Hosting    | Vercel                                                               |
-
-## AI routing
-
-Chat, Studio artifacts and audio scripts use the Vercel AI Gateway model `nvidia/nemotron-3.5-lightning-free`. In production the Gateway is authenticated through Vercel OIDC, so no long-lived gateway key is required. If the Gateway quota is exhausted, the request returns a German error; there is no secondary AI provider.
-
-Embeddings use `alibaba/qwen3-embedding-0.6b` through the Gateway. If embeddings fail, ingestion falls back to a deterministic 1024-dimensional hashed bag-of-words embedding. Retrieval compares each chunk in its own embedding space and combines cosine similarity with lexical overlap.
-
-Audio and Video Overviews use one Gateway TTS request per artifact. If speech generation fails, the artifact is marked with a German error and can be recreated.
+| Layer      | Tooling                                                    |
+| ---------- | ---------------------------------------------------------- |
+| Framework  | Next.js App Router, React, TypeScript strict               |
+| UI         | Tailwind CSS, shadcn/ui primitives, Radix UI, lucide-react |
+| Database   | Neon Postgres                                              |
+| Data layer | ZenStack v3 schema, access policies and CRUD API           |
+| AI         | Vercel AI SDK and Vercel AI Gateway                        |
+| Storage    | Vercel Blob (private)                                      |
+| Validation | Zod on every route and server action                       |
+| Quality    | Biome, Vitest, GitHub Actions                              |
+| Hosting    | Vercel                                                     |
 
 ## Architecture
 
-```
+```text
 app/
-  page.tsx                    anonymous workspace bootstrap + loading screen
-  (app)/notebooks/...         notebooks and the three-column workspace
-  share/[token]/              public read-only notebook
-  api/chat/                   SSE chat stream and follow-up suggestions
-  api/sources/                uploads and background ingestion trigger
-  api/studio/                 artifact creation, status and media
-  api/model/[...path]/        policy-enforced ZenStack RPC CRUD API
-  actions/                    typed server actions for CRUD
-components/                   shadcn/ui, workspace, artifact viewers, chat, sources, notes
+  page.tsx                  anonymous workspace bootstrap
+  (app)/notebooks/...       notebook overview and workspace
+  share/[token]/            public read-only notebook
+  api/chat/                 streaming chat + follow-ups
+  api/sources/              uploads and ingestion trigger
+  api/studio/               artifact creation and media
+  api/model/[...path]/      policy-enforced ZenStack RPC API
+  actions/                  CRUD server actions
+components/                 workspace, sources, notes, chat, Studio, viewers
 lib/
-  auth/                       anonymous workspace bootstrap, signed sessions, guards
-  ai/                         Gateway routing, prompts and artifact generation
-  ingestion/                  extraction (including YouTube captions/description) and pipeline
-  sample-workspace.ts         food/drink sample notebook seeded per anonymous account
-  retrieval.ts                hybrid retrieval
-  db.ts                       ZenStack client and per-request auth binding
+  auth/                     sessions and anonymous bootstrap
+  ai/                       Gateway routing, prompts, artifacts, retrieval
+  ingestion/                extraction and ingestion pipeline
+  sample-workspace.ts       seeded food/drink sample notebook
 zenstack/
-  schema.zmodel               models, enums, validation and access policies
-  migrations/                 committed SQL migrations
-scripts/
-  reset-db.ts                 destructive local reset
-tests/                        Vitest unit tests
+  schema.zmodel             models, validation and access policies
+  migrations/               committed migrations
+tests/                      Vitest unit tests
 ```
 
-### Access policies
+### Sessions and access
 
-`zenstack/schema.zmodel` declares a `type Auth` with `id`, `role` and `shareToken`. Session requests bind `$setAuth({ id, role, shareToken: null })`; public share requests bind `$setAuth({ id: null, role: "GUEST", shareToken })`.
+- Anonymous accounts are created on first visit.
+- Session cookies are HMAC-signed and stored only as token hashes in Postgres.
+- Tokens rotate after 15 minutes; sessions expire after 30 days.
+- ZenStack policies scope every row to its owner.
+- Public share links are opaque, read-only, and can be revoked.
+- The RPC API never exposes `User` or `Session` rows.
 
-- Notebooks and all child rows allow full access only when `auth().id == notebook.ownerId`.
-- Public share tokens allow read-only access to a notebook, its sources, chunks and shared reports.
-- `User` and `Session` are not exposed through the RPC API.
-- Every anonymous account is an ordinary owner row and can only read its own data.
+### AI routing
 
-The RPC API at `/api/model` is generated by ZenStack's `RPCApiHandler` and uses a policy-enforced client resolved from the request cookie.
+All AI requests go through the Vercel AI Gateway using `nvidia/nemotron-3.5-lightning-free` for text and artifact generation. Embeddings use `alibaba/qwen3-embedding-0.6b` with a deterministic local fallback. Audio and Video Overviews use one Gateway TTS request each.
 
-### Session lifecycle
-
-1. Visiting `/` creates or resumes an anonymous account; a new account receives a sample notebook and a `Session` row storing only a SHA-256 hash of a random 32-byte token.
-2. The cookie contains `sessionId.token.HMAC-SHA256(sessionId.token)`.
-3. Every read verifies the signature, expiry, revocation flag and token hash with a constant-time comparison.
-4. Server actions and API routes rotate the token after 15 minutes and extend the expiry to 30 days.
-5. Sessions expire after 30 days; there is no login or logout screen.
+Authentication on Vercel uses the automatically injected project OIDC token. There is no secondary AI provider and no Gateway key is stored in the browser.
 
 ## Local setup
 
@@ -102,7 +89,7 @@ cp .env.example .env.local
 
 ### 2. Neon
 
-Create a Neon project and copy both connection strings into `.env.local`:
+Create a Neon project and add both connection strings:
 
 ```dotenv
 DATABASE_URL=postgresql://...-pooler.../neondb?sslmode=require
@@ -117,115 +104,77 @@ Generate a session secret:
 openssl rand -base64 48
 ```
 
-### 3. AI credentials
+### 3. AI Gateway
 
-On Vercel the AI Gateway uses `VERCEL_OIDC_TOKEN` automatically. For local development, the easiest option is:
+On Vercel, the Gateway uses OIDC automatically. For local development:
 
 ```bash
 vercel link
 vercel env pull .env.local
 ```
 
-This writes a short-lived OIDC token. Alternatively set `AI_GATEWAY_API_KEY` to a Gateway API key. The app uses the Gateway exclusively.
+Alternatively set `AI_GATEWAY_API_KEY`.
 
 ### 4. Vercel Blob
 
-Create a private Blob store and connect it to the project:
+Create a private Blob store and connect it to the project, then pull the environment:
 
 ```bash
-vercel blob create-store notebooklm-clone-blob --access private
+vercel blob create-store nuvora-blob --access private
 vercel env pull .env.local
 ```
 
-`BLOB_READ_WRITE_TOKEN` must be available both locally and in the Vercel project. Uploads and generated audio are stored as private blobs; downloads and playback are proxied through authenticated routes.
-
-### 5. Database
+### 5. Database and run
 
 ```bash
 npm run db:generate
 npm run db:deploy
-```
-
-`db:deploy` applies the committed migration. No seeding step is required: the first visit creates an anonymous account and its sample notebook. For schema changes during development use `npm run db:migrate` and commit the new migration.
-
-### 6. Run
-
-```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`. The app prepares an anonymous workspace with five sample sources (tea, bananas, cola, spaghetti and flammkuchen), then opens the workspace.
+Open `http://localhost:3000`. The first visit creates the anonymous workspace and its sample notebook.
 
-## Scripts
+## Deploying
 
-| Command               | Purpose                                             |
-| --------------------- | --------------------------------------------------- |
-| `npm run dev`         | Start Next.js development server                    |
-| `npm run build`       | Regenerate ZenStack client and build for production |
-| `npm run start`       | Start the production server                         |
-| `npm run check`       | Biome lint + format check                           |
-| `npm run check:write` | Biome auto-fix                                      |
-| `npm run typecheck`   | TypeScript strict check                             |
-| `npm test`            | Vitest unit tests                                   |
-| `npm run db:generate` | Regenerate the ZenStack client                      |
-| `npm run db:migrate`  | Create and apply a development migration            |
-| `npm run db:deploy`   | Apply pending migrations (production-safe)          |
-| `npm run db:reset`    | Drop and recreate the database, local only          |
-| `npm run db:studio`   | Open ZenStack Studio                                |
-
-## Deployment to Vercel
-
-1. Create a new GitHub repository and push this project.
-2. Import the repository in Vercel, or run `vercel link` and `vercel --prod`.
-3. Set these environment variables for Production, Preview and Development:
-   - `DATABASE_URL`
-   - `DATABASE_URL_UNPOOLED`
-   - `SESSION_SECRET`
-   - `BLOB_READ_WRITE_TOKEN`
-   - optionally `AI_GATEWAY_API_KEY` and `NEXT_PUBLIC_APP_URL`
-4. Connect a private Vercel Blob store. The Gateway uses the automatically injected OIDC token.
-5. Apply migrations against the production database:
+1. Push the repository to GitHub.
+2. Import it in Vercel or run `vercel link` and `vercel --prod`.
+3. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `SESSION_SECRET` and `BLOB_READ_WRITE_TOKEN` for Production, Preview and Development.
+4. Apply migrations:
 
    ```bash
    DATABASE_URL_UNPOOLED="..." npm run db:deploy
    ```
-6. Deploy:
+
+5. Deploy:
 
    ```bash
    vercel --prod
    ```
 
-The first visit creates the anonymous account and its sample notebook automatically.
+The custom production domain is `https://nuvora.baen.io`.
 
-The default build command (`zen generate && next build`) regenerates the ZenStack client. The committed generated types keep type-checking fast and allow CI to run without a database.
+## Scripts
 
-### CI
-
-`.github/workflows/ci.yml` runs on every push and pull request:
-
-```bash
-npm ci
-npm run check
-npm run typecheck
-npm test
-npm run build
-```
-
-The workflow uses disposable placeholder database values; no live Neon connection is required for linting, type-checking, tests or the production build.
+| Command               | Purpose                                  |
+| --------------------- | ---------------------------------------- |
+| `npm run dev`         | Start the development server             |
+| `npm run build`       | Generate the ZenStack client and build   |
+| `npm run start`       | Start the production server              |
+| `npm run check`       | Biome lint and format check              |
+| `npm run check:write` | Apply Biome fixes                        |
+| `npm run typecheck`   | TypeScript strict check                  |
+| `npm test`            | Run Vitest                               |
+| `npm run db:generate` | Regenerate the ZenStack client           |
+| `npm run db:migrate`  | Create and apply a development migration |
+| `npm run db:deploy`   | Apply pending migrations                 |
+| `npm run db:reset`    | Reset the local database                 |
+| `npm run db:studio`   | Open ZenStack Studio                     |
 
 ## Operational notes
 
-- **Upload limit:** 4 MB per file to stay within Vercel's serverless request body limit. The limit is enforced in the UI and API with German error messages.
-- **YouTube:** the extractor reads the watch page's caption tracks directly; if captions are unavailable it falls back to the video description and an Innertube/Jina Reader description fallback. Sources that still cannot be read show error details with a retry action.
-- **Audio rate limits:** the free Gateway TTS tier allows five requests per minute. Each Audio or Video Overview makes one speech request.
-- **Private blobs:** uploaded files and generated MP3s are never public. The source viewer and `/api/studio/[id]/media` require an authenticated owner session.
-- **Share links:** tokens are 24 random bytes encoded as base64url. They can be revoked at any time from the share dialog. The public share page can copy the notebook, its sources and its shared reports into the visitor's own anonymous account.
-- **Sample workspace:** every new anonymous account receives an "Essen & Trinken" notebook with five sources of different types: a PDF file, pasted text, a website, a YouTube video and an audio file. They are created as pending rows and processed by the same ingestion pipeline as manual sources. All sources start selected.
-- **Anonymous cleanup:** anonymous accounts keep their data only through the signed session cookie. Add a scheduled cleanup job if you need to remove inactive accounts after a retention period.
-
-## Validation and error handling
-
-- Every request body, form field, URL, file and server-action argument is validated with Zod.
-- ORM interactions use policy-enforced clients bound to the current session or share token.
-- AI responses are treated as untrusted text. Markdown is rendered with `react-markdown`; links are sanitized, and only `cite:` links are converted to citation chips.
-- URLs submitted as sources are fetched through an SSRF guard that rejects private IP ranges, localhost names and unsafe redirects.
+- **Uploads:** 4 MB per file, enforced in the UI and API.
+- **Private media:** uploads and generated MP3s are served through authenticated routes.
+- **YouTube:** caption tracks are preferred, with description fallbacks for restricted regions.
+- **Audio limits:** the free Gateway TTS tier allows five speech requests per minute.
+- **Sample workspace:** every new anonymous account receives a notebook with a PDF, pasted text, website, YouTube video and audio source.
+- **Database cleanup:** inactive anonymous accounts can be removed with a scheduled retention job.

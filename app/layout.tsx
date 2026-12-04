@@ -12,12 +12,12 @@ const roboto = Roboto({
 
 export const metadata: Metadata = {
   title: {
-    default: "NotebookLM – Quellen verstehen",
-    template: "%s · NotebookLM",
+    default: "Nuvora – Quellen verstehen",
+    template: "%s · Nuvora",
   },
   description:
     "Quellengestützte Recherche, Chat mit Zitaten, Studio-Ausgaben und Audio-Übersichten – auf Deutsch.",
-  applicationName: "NotebookLM",
+  applicationName: "Nuvora",
   manifest: "/site.webmanifest",
   icons: {
     icon: [

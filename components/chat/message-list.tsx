@@ -93,7 +93,7 @@ function MessageBubble({
       </span>
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex items-center gap-2 text-[11px] text-muted-foreground">
-          <span className="font-semibold text-foreground">NotebookLM</span>
+          <span className="font-semibold text-foreground">Nuvora</span>
           <span>{formatTime(message.createdAt)}</span>
         </div>
 
