@@ -3,6 +3,7 @@ import { generateArtifact } from "@/lib/ai/artifacts";
 import { ARTIFACT_LABELS } from "@/lib/artifacts";
 import { touchSession } from "@/lib/auth/session";
 import { getUserDb } from "@/lib/db";
+import { resolveModel } from "@/lib/models";
 import { artifactGenerateSchema, firstZodError } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -27,6 +28,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const { notebookId, kind, sourceIds, noteIds, options } = parsed.data;
+  const model = resolveModel("studio", parsed.data.model);
+  const speechModel = resolveModel("speech", parsed.data.speechModel);
   const db = getUserDb(user);
 
   const notebook = await db.notebook.findFirst({
@@ -71,6 +74,8 @@ export async function POST(request: Request): Promise<Response> {
       sourceIds,
       noteIds,
       options,
+      model,
+      speechModel,
     });
   });
 

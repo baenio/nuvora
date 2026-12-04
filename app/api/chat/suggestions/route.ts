@@ -15,7 +15,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     payload = await request.json();
   } catch {
-    return Response.json({ error: "Ungültige Anfrage." }, { status: 400 });
+    return Response.json({ error: "UngÃ¼ltige Anfrage." }, { status: 400 });
   }
 
   const parsed = chatSuggestionsSchema.safeParse(payload);
@@ -27,6 +27,7 @@ export async function POST(request: Request): Promise<Response> {
     notebookId: parsed.data.notebookId,
     answer: parsed.data.answer,
     messageId: parsed.data.messageId,
+    model: parsed.data.model,
   });
 
   return Response.json({ suggestions });

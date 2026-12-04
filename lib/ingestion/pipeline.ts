@@ -2,7 +2,7 @@
 
 import { get } from "@vercel/blob";
 import { embedMany, transcribe } from "ai";
-import { getEmbeddingModel, getTranscriptionModel } from "@/lib/ai/provider";
+import { getEmbeddingModel, getTranscriptionModelById } from "@/lib/ai/provider";
 import { chunkText, countWords, type PageStart } from "@/lib/chunking";
 import { GATEWAY_EMBEDDING_MODEL, LOCAL_EMBEDDING_MODEL, MAX_TEXT_CHARS } from "@/lib/constants";
 import { getUserDb } from "@/lib/db";
@@ -17,6 +17,8 @@ export type IngestionInput = {
   buffer?: Uint8Array;
   fileName?: string;
   mimeType?: string;
+  youtubeModel?: string;
+  transcriptionModel?: string;
 };
 
 async function readBlob(buffer: Uint8Array | undefined, blobUrl: string | null) {
@@ -75,13 +77,13 @@ async function extractSource(
     if (!source.originalUrl) {
       throw new Error("Die YouTube-URL fehlt.");
     }
-    return extractYouTube(source.originalUrl);
+    return extractYouTube(source.originalUrl, input.youtubeModel);
   }
 
   if (source.kind === "AUDIO") {
     const audio = await readBlob(input.buffer, source.blobUrl);
     const result = await transcribe({
-      model: getTranscriptionModel(),
+      model: getTranscriptionModelById(input.transcriptionModel),
       audio,
       maxRetries: 0,
     });

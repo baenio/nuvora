@@ -23,6 +23,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { deleteStudioOutput } from "@/app/actions/notebooks";
+import { useModelSettings } from "@/components/model-settings-provider";
 import type { WorkspaceArtifact } from "@/components/notebooks/types";
 import { ArtifactViewer } from "@/components/studio/artifact-viewer";
 import { Button } from "@/components/ui/button";
@@ -125,12 +126,14 @@ export function StudioPanel({
   selectedNoteIds: string[];
 }) {
   const router = useRouter();
+  const { settings: modelSettings } = useModelSettings();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [configKind, setConfigKind] = useState<ArtifactKind | null>(null);
   const [options, setOptions] = useState<ArtifactOptions>(DEFAULT_OPTIONS);
   const [creating, setCreating] = useState(false);
+  const [optimistic, setOptimistic] = useState<WorkspaceArtifact[]>([]);
   const [viewer, setViewer] = useState<{
     artifact: WorkspaceArtifact;
     kind: ArtifactKind;
@@ -138,6 +141,10 @@ export function StudioPanel({
   const [isPending, startTransition] = useTransition();
 
   const selectionCount = selectedSourceIds.length + selectedNoteIds.length;
+  const allArtifacts = [
+    ...optimistic.filter((entry) => !artifacts.some((artifact) => artifact.id === entry.id)),
+    ...artifacts,
+  ];
   const normalizedQuery = query.trim().toLowerCase();
   const visibleArtifacts = artifacts
     .map((artifact) => ({ artifact, kind: toArtifactKind(artifact.kind) }))
@@ -186,6 +193,8 @@ export function StudioPanel({
           sourceIds: selectedSourceIds,
           noteIds: selectedNoteIds,
           options,
+          model: modelSettings.studio,
+          speechModel: modelSettings.speech,
         }),
       });
       const payload: unknown = await response.json().catch(() => null);
@@ -199,6 +208,38 @@ export function StudioPanel({
             : "Die Ausgabe konnte nicht gestartet werden.";
         throw new Error(message);
       }
+
+      const artifactPayload =
+        payload &&
+        typeof payload === "object" &&
+        "artifact" in payload &&
+        payload.artifact &&
+        typeof payload.artifact === "object" &&
+        "id" in payload.artifact &&
+        typeof payload.artifact.id === "string"
+          ? (payload.artifact as { id: string })
+          : null;
+
+      if (artifactPayload) {
+        const now = new Date().toISOString();
+        setOptimistic((previous) => [
+          ...previous,
+          {
+            id: artifactPayload.id,
+            kind: configKind,
+            status: "GENERATING",
+            title: ARTIFACT_LABELS[configKind],
+            content: "",
+            data: null,
+            mediaUrl: null,
+            mimeType: null,
+            error: null,
+            createdAt: now,
+            updatedAt: now,
+          },
+        ]);
+      }
+
       toast.success(`${ARTIFACT_LABELS[configKind]} wird erstellt`);
       setConfigKind(null);
       router.refresh();
@@ -312,12 +353,12 @@ export function StudioPanel({
       ) : null}
 
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-2">
-        {visibleArtifacts.length === 0 && artifacts.length === 0 ? (
+        {visibleArtifacts.length === 0 && allArtifacts.length === 0 ? (
           <div className="px-3 py-8 text-center">
             <Sparkles className="mx-auto mb-2 size-5 text-muted-foreground" />
             <p className="text-sm font-medium">Noch nichts erstellt</p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Erstelle Audios, Foliensätze, Videos, Lernkarten, Quizze und mehr aus deinen Quellen
+              Erstelle Audio-Dialoge, Folien, Kurzvideos, Karten, Quizze und mehr aus deinen Quellen
               und Notizen.
             </p>
             <Button size="sm" className="mt-3 gap-1.5" onClick={() => setMenuOpen(true)}>
@@ -327,7 +368,7 @@ export function StudioPanel({
           </div>
         ) : null}
 
-        {artifacts.length > 0 && visibleArtifacts.length === 0 ? (
+        {allArtifacts.length > 0 && visibleArtifacts.length === 0 ? (
           <p className="px-2 py-4 text-center text-[11px] text-muted-foreground">
             Nichts gefunden.
           </p>

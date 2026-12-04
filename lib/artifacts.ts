@@ -27,23 +27,23 @@ export type ArtifactOptions = z.infer<typeof artifactOptionsSchema>;
 export const artifactKindSchema = z.enum(ARTIFACT_KINDS);
 
 export const ARTIFACT_LABELS: Record<ArtifactKind, string> = {
-  AUDIO_OVERVIEW: "Audio-Übersicht",
-  SLIDE_DECK: "Foliensatz",
-  VIDEO_OVERVIEW: "Video-Übersicht",
+  AUDIO_OVERVIEW: "Audio-Dialog",
+  SLIDE_DECK: "Folien",
+  VIDEO_OVERVIEW: "Kurzvideo",
   MIND_MAP: "Mindmap",
   REPORT: "Bericht",
-  FLASHCARDS: "Lernkarten",
+  FLASHCARDS: "Karten",
   QUIZ: "Quiz",
   INFOGRAPHIC: "Infografik",
 };
 
 export const ARTIFACT_DESCRIPTIONS: Record<ArtifactKind, string> = {
-  AUDIO_OVERVIEW: "Ein gesprochener Podcast-Dialog aus deinen Quellen.",
-  SLIDE_DECK: "Ein präsentationsfertiger Foliensatz mit Kernpunkten.",
-  VIDEO_OVERVIEW: "Eine animierte Diashow mit gesprochener Erzählung.",
+  AUDIO_OVERVIEW: "Ein gesprochener Dialog aus deinen Quellen.",
+  SLIDE_DECK: "Ein präsentationsfertiger Satz Folien mit Kernpunkten.",
+  VIDEO_OVERVIEW: "Ein vertikales Kurzvideo mit Erzählung und Slides.",
   MIND_MAP: "Themen, Quellen und Schlagwörter als visuelle Karte.",
   REPORT: "Ein strukturierter Bericht mit Einordnung und Quellenbezug.",
-  FLASHCARDS: "Karteikarten zum aktiven Wiederholen.",
+  FLASHCARDS: "Lernkarten zum aktiven Wiederholen.",
   QUIZ: "Ein Multiple-Choice-Quiz mit Erklärungen.",
   INFOGRAPHIC: "Zahlen, Fakten und Kernaussagen als visuelle Übersicht.",
 };

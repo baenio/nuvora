@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { ChatPanel } from "@/components/chat/chat-panel";
+import { ModelSettingsDialog } from "@/components/model-settings-dialog";
 import { NewNotebookDialog } from "@/components/notebooks/new-notebook-dialog";
 import { NotebookMenu } from "@/components/notebooks/notebook-menu";
 import type { WorkspaceData, WorkspaceSource } from "@/components/notebooks/types";
@@ -277,6 +278,7 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
             shareToken={data.notebook.shareToken}
             redirectAfterDelete
           />
+          <ModelSettingsDialog />
           <ThemeSwitcher />
         </div>
       </header>

@@ -1,6 +1,7 @@
 ﻿import { Notebook, NotebookText, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ModelSettingsDialog } from "@/components/model-settings-dialog";
 import { NewNotebookDialog } from "@/components/notebooks/new-notebook-dialog";
 import { NotebookCard } from "@/components/notebooks/notebook-card";
 import { Logo } from "@/components/shell/logo";
@@ -28,6 +29,7 @@ export default async function NotebooksPage() {
           >
             <Logo />
           </Link>
+          <ModelSettingsDialog />
           <ThemeSwitcher />
         </div>
       </header>

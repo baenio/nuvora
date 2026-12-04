@@ -4,6 +4,7 @@ import { FileText, Globe2, LoaderCircle, Mic, Plus, Upload, Video } from "lucide
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { useModelSettings } from "@/components/model-settings-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,6 +28,7 @@ export function AddSourceDialog({
   notebookId: string;
   trigger?: React.ReactNode;
 }) {
+  const { settings: modelSettings } = useModelSettings();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("file");
   const [file, setFile] = useState<File | null>(null);
@@ -60,6 +62,8 @@ export function AddSourceDialog({
     const formData = new FormData();
     formData.set("notebookId", notebookId);
     formData.set("mode", mode);
+    formData.set("youtubeModel", modelSettings.youtube);
+    formData.set("transcriptionModel", modelSettings.transcription);
 
     if (mode === "file" || mode === "audio") {
       const selected = mode === "file" ? file : file;

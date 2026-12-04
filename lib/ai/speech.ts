@@ -3,13 +3,14 @@
 import { put } from "@vercel/blob";
 import { generateSpeech } from "ai";
 import { truncate } from "@/lib/utils";
-import { getSpeechFallbackModel, getSpeechModel } from "./provider";
+import { getSpeechFallbackModel, getSpeechModelById } from "./provider";
 
 export async function synthesizeSpeech(
   text: string,
   abortSignal?: AbortSignal,
+  modelId?: string,
 ): Promise<Uint8Array> {
-  const attempts = [getSpeechModel(), getSpeechFallbackModel()];
+  const attempts = [getSpeechModelById(modelId), getSpeechFallbackModel()];
   let lastError: unknown = null;
 
   for (const model of attempts) {

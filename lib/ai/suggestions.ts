@@ -1,10 +1,11 @@
-import "server-only";
+﻿import "server-only";
 
 import { z } from "zod";
 import type { SessionUser } from "@/lib/auth/session";
 import { getUserDb } from "@/lib/db";
 import { generateJson } from "./json";
 import { SUGGESTIONS_PROMPT } from "./prompts";
+import { getModelById } from "./provider";
 
 const suggestionsSchema = z.array(z.string().trim().min(5).max(180)).min(1).max(4);
 
@@ -16,7 +17,7 @@ const FALLBACKS = [
 
 export async function generateSuggestions(
   user: SessionUser,
-  input: { notebookId: string; answer: string; messageId?: string },
+  input: { notebookId: string; answer: string; messageId?: string; model?: string },
 ): Promise<string[]> {
   let suggestions: string[];
 
@@ -29,6 +30,7 @@ export async function generateSuggestions(
 Bisherige Antwort:
 ${input.answer.slice(0, 8_000)}`,
       maxOutputTokens: 400,
+      model: input.model ? getModelById(input.model) : undefined,
     });
   } catch {
     suggestions = FALLBACKS;

@@ -85,6 +85,7 @@ export const chatRequestSchema = z.object({
   notebookId: idSchema,
   message: z.string().trim().min(1, "Bitte stelle eine Frage.").max(8_000),
   sourceIds: z.array(idSchema).max(200).default([]),
+  model: z.string().max(120).optional(),
 });
 
 export const chatSuggestionsSchema = z.object({
@@ -92,6 +93,7 @@ export const chatSuggestionsSchema = z.object({
   answer: z.string().trim().min(1).max(20_000),
   sourceIds: z.array(idSchema).max(200).default([]),
   messageId: idSchema.optional(),
+  model: z.string().max(120).optional(),
 });
 
 export const studioKindSchema = z.enum([
@@ -115,6 +117,8 @@ export const artifactGenerateSchema = z
     sourceIds: z.array(idSchema).max(200).default([]),
     noteIds: z.array(idSchema).max(200).default([]),
     options: artifactOptionsSchema.default({ focus: "", length: "standard" }),
+    model: z.string().max(120).optional(),
+    speechModel: z.string().max(120).optional(),
   })
   .refine((value) => value.sourceIds.length + value.noteIds.length > 0, {
     message: "Wähle mindestens eine Quelle oder Notiz aus.",

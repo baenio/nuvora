@@ -1,10 +1,11 @@
 ﻿import { randomUUID } from "node:crypto";
 import type { ModelMessage } from "ai";
 import { buildChatSystemPrompt, formatContextChunks } from "@/lib/ai/prompts";
-import { isAbortError, streamTextWithGateway } from "@/lib/ai/provider";
+import { getModelById, isAbortError, streamTextWithModel } from "@/lib/ai/provider";
 import { touchSession } from "@/lib/auth/session";
 import { uniqueCitedMarkers } from "@/lib/citations";
 import { getUserDb } from "@/lib/db";
+import { resolveModel } from "@/lib/models";
 import { retrieveChunks } from "@/lib/retrieval";
 import type { ChatCitation, ChatStreamEvent } from "@/lib/types";
 import { getErrorMessage } from "@/lib/utils";
@@ -36,6 +37,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const { notebookId, message, sourceIds } = parsed.data;
+  const chatModel = resolveModel("chat", parsed.data.model);
   const db = getUserDb(user);
 
   const notebook = await db.notebook.findFirst({
@@ -115,7 +117,7 @@ export async function POST(request: Request): Promise<Response> {
       let fullText = "";
 
       try {
-        for await (const delta of streamTextWithGateway({
+        for await (const delta of streamTextWithModel(getModelById(chatModel), {
           system,
           messages: modelMessages,
           maxOutputTokens: 4_500,

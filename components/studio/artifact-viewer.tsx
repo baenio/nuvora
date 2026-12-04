@@ -1,9 +1,18 @@
 ﻿"use client";
 
-import { AudioLines, ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
+import {
+  AudioLines,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Pause,
+  Play,
+  RotateCcw,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { toast } from "sonner";
 import type { ZodType } from "zod";
 import type { WorkspaceArtifact } from "@/components/notebooks/types";
 import { MindMapGraph } from "@/components/studio/mind-map-graph";
@@ -28,6 +37,7 @@ import {
 } from "@/lib/artifacts";
 import { mindMapDataSchema } from "@/lib/mindmap-schema";
 import { cn } from "@/lib/utils";
+import { exportVideoToMp4 } from "@/lib/video-export";
 
 export function ArtifactViewer({
   artifact,
@@ -267,7 +277,30 @@ function VideoViewer({
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [index, setIndex] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
   const slide = slides[index];
+
+  async function downloadMp4() {
+    setExporting(true);
+    setExportProgress(0);
+    try {
+      await exportVideoToMp4({
+        slides,
+        audioUrl: mediaUrl,
+        title,
+        onProgress: setExportProgress,
+      });
+      toast.success("MP4-Video wurde heruntergeladen.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Das Video konnte nicht exportiert werden.",
+      );
+    } finally {
+      setExporting(false);
+      setExportProgress(0);
+    }
+  }
 
   function toggle() {
     const audio = audioRef.current;
@@ -334,9 +367,23 @@ function VideoViewer({
       >
         <track kind="captions" />
       </audio>
-      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-        <AudioLines className="size-3.5" />
-        Video-Übersicht mit gesprochener Erzählung · {artifactId.slice(0, 6)}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+          <AudioLines className="size-3.5" />
+          Kurzvideo mit gesprochener Erzählung · {artifactId.slice(0, 6)}
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          className="gap-1.5"
+          onClick={() => void downloadMp4()}
+          disabled={exporting}
+        >
+          <Download className="size-3.5" />
+          {exporting
+            ? `MP4 wird erstellt … ${Math.round(exportProgress * 100)} %`
+            : "Als MP4 herunterladen"}
+        </Button>
       </div>
     </div>
   );

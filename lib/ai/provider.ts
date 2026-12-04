@@ -26,6 +26,18 @@ export function getArtifactModel(): LanguageModel {
   return gateway("google/gemini-2.5-flash");
 }
 
+export function getModelById(modelId: string): LanguageModel {
+  return gateway(modelId);
+}
+
+export function getSpeechModelById(modelId?: string): SpeechModel {
+  return gateway.speech(modelId ?? GATEWAY_SPEECH_MODEL);
+}
+
+export function getTranscriptionModelById(modelId?: string): TranscriptionModel {
+  return gateway.transcription(modelId ?? GATEWAY_TRANSCRIPTION_MODEL);
+}
+
 export function getEmbeddingModel(): EmbeddingModel {
   return gateway.embedding(GATEWAY_EMBEDDING_MODEL);
 }
@@ -113,7 +125,14 @@ export async function generateTextWithModel(
 export async function* streamTextWithGateway(
   options: TextGenerationOptions,
 ): AsyncGenerator<string, void, unknown> {
-  const result = streamArgs(getPrimaryModel(), options);
+  yield* streamTextWithModel(getPrimaryModel(), options);
+}
+
+export async function* streamTextWithModel(
+  model: LanguageModel,
+  options: TextGenerationOptions,
+): AsyncGenerator<string, void, unknown> {
+  const result = streamArgs(model, options);
 
   for await (const part of result.fullStream) {
     if (part.type === "text-delta") {

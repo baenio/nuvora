@@ -1,9 +1,33 @@
-﻿import { notFound } from "next/navigation";
+﻿import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { NotebookWorkspace } from "@/components/notebooks/notebook-workspace";
 import type { WorkspaceData } from "@/components/notebooks/types";
 import { requirePageUser } from "@/lib/auth/guards";
+import { getCurrentUser } from "@/lib/auth/session";
+import { getUserDb } from "@/lib/db";
 import { getNotebookDetail, listNotebooks } from "@/lib/notebooks";
 import { idParamSchema } from "@/lib/validation";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const parsedId = idParamSchema.safeParse(id);
+  if (!parsedId.success) {
+    return { title: "Notebook" };
+  }
+  const user = await getCurrentUser();
+  if (!user) {
+    return { title: "Notebook" };
+  }
+  const notebook = await getUserDb(user).notebook.findFirst({
+    where: { id: parsedId.data },
+    select: { title: true },
+  });
+  return { title: notebook?.title ?? "Notebook" };
+}
 
 export default async function NotebookPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

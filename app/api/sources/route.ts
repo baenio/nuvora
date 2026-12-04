@@ -6,6 +6,7 @@ import { type SessionUser, touchSession } from "@/lib/auth/session";
 import { MAX_UPLOAD_BYTES } from "@/lib/constants";
 import { getUserDb } from "@/lib/db";
 import { ingestSource } from "@/lib/ingestion/pipeline";
+import { resolveModel } from "@/lib/models";
 import { getErrorMessage, slugify, truncate } from "@/lib/utils";
 import {
   firstZodError,
@@ -105,6 +106,12 @@ export async function POST(request: Request): Promise<Response> {
         return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
       }
 
+      const youtubeModel = resolveModel(
+        "youtube",
+        typeof formData.get("youtubeModel") === "string"
+          ? (formData.get("youtubeModel") as string)
+          : undefined,
+      );
       const url = new URL(parsed.data.url);
       const fallbackTitle =
         mode === "youtube" ? "YouTube-Video" : truncate(url.hostname.replace(/^www\./, ""), 120);
@@ -120,12 +127,18 @@ export async function POST(request: Request): Promise<Response> {
         },
       });
 
-      scheduleIngestion(source.id, user);
+      scheduleIngestion(source.id, user, { youtubeModel });
       revalidatePath(`/notebooks/${notebookId}`);
       return Response.json({ sourceId: source.id }, { status: 201 });
     }
 
     if (mode === "file" || mode === "audio") {
+      const transcriptionModel = resolveModel(
+        "transcription",
+        typeof formData.get("transcriptionModel") === "string"
+          ? (formData.get("transcriptionModel") as string)
+          : undefined,
+      );
       const file = formData.get("file");
       if (!(file instanceof File)) {
         return Response.json({ error: "Bitte wähle eine Datei aus." }, { status: 400 });
@@ -197,6 +210,7 @@ export async function POST(request: Request): Promise<Response> {
         buffer,
         fileName: file.name,
         mimeType: file.type || "application/octet-stream",
+        transcriptionModel,
       });
       revalidatePath(`/notebooks/${notebookId}`);
       return Response.json({ sourceId: source.id }, { status: 201 });
@@ -211,7 +225,13 @@ export async function POST(request: Request): Promise<Response> {
 function scheduleIngestion(
   sourceId: string,
   user: SessionUser,
-  extra?: { buffer?: Uint8Array; fileName?: string; mimeType?: string },
+  extra?: {
+    buffer?: Uint8Array;
+    fileName?: string;
+    mimeType?: string;
+    youtubeModel?: string;
+    transcriptionModel?: string;
+  },
 ): void {
   after(async () => {
     try {

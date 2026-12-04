@@ -20,7 +20,7 @@ export async function GET(
   }
 
   const db = getUserDb(user);
-  const [sources, artifacts] = await Promise.all([
+  let [sources, artifacts] = await Promise.all([
     db.source.findMany({
       where: { notebookId: parsedId.data },
       orderBy: { createdAt: "asc" },
@@ -30,6 +30,7 @@ export async function GET(
         status: true,
         wordCount: true,
         errorMessage: true,
+        updatedAt: true,
       },
     }),
     db.studioOutput.findMany({
@@ -41,9 +42,64 @@ export async function GET(
         kind: true,
         status: true,
         error: true,
+        updatedAt: true,
       },
     }),
   ]);
+
+  const staleBefore = Date.now() - 90_000;
+  const staleSources = sources.filter(
+    (source) =>
+      (source.status === "PENDING" || source.status === "PROCESSING") &&
+      source.updatedAt.getTime() < staleBefore,
+  );
+  const staleArtifacts = artifacts.filter(
+    (artifact) =>
+      (artifact.status === "PENDING" || artifact.status === "GENERATING") &&
+      artifact.updatedAt.getTime() < staleBefore,
+  );
+
+  if (staleSources.length > 0 || staleArtifacts.length > 0) {
+    await Promise.all([
+      ...staleSources.map((source) =>
+        db.source.update({
+          where: { id: source.id },
+          data: {
+            status: "ERROR",
+            errorMessage: "Die Verarbeitung hat zu lange gedauert. Bitte versuche es erneut.",
+          },
+        }),
+      ),
+      ...staleArtifacts.map((artifact) =>
+        db.studioOutput.update({
+          where: { id: artifact.id },
+          data: {
+            status: "ERROR",
+            error: "Die Erstellung hat zu lange gedauert. Bitte versuche es erneut.",
+          },
+        }),
+      ),
+    ]);
+
+    sources = sources.map((source) =>
+      staleSources.some((entry) => entry.id === source.id)
+        ? {
+            ...source,
+            status: "ERROR",
+            errorMessage: "Die Verarbeitung hat zu lange gedauert. Bitte versuche es erneut.",
+          }
+        : source,
+    );
+    artifacts = artifacts.map((artifact) =>
+      staleArtifacts.some((entry) => entry.id === artifact.id)
+        ? {
+            ...artifact,
+            status: "ERROR",
+            error: "Die Erstellung hat zu lange gedauert. Bitte versuche es erneut.",
+          }
+        : artifact,
+    );
+  }
 
   if (sources.length === 0 && artifacts.length === 0) {
     const notebook = await db.notebook.findFirst({

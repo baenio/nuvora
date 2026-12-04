@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 
 import { ArrowUpRight, Send, Sparkles, Square } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MessageList } from "@/components/chat/message-list";
+import { useModelSettings } from "@/components/model-settings-provider";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { chatStreamEventSchema, suggestionsResponseSchema } from "@/lib/chat-events";
@@ -30,6 +31,7 @@ export function ChatPanel({
   onComposerChange: (value: string) => void;
   onCitationClick: (citation: ChatCitation) => void;
 }) {
+  const { settings: modelSettings } = useModelSettings();
   const [messages, setMessages] = useState<ChatUiMessage[]>(initialMessages);
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -110,6 +112,7 @@ export function ChatPanel({
             notebookId,
             message: text,
             sourceIds: selectedSourceIds,
+            model: modelSettings.chat,
           }),
           signal: controller.signal,
         });
@@ -280,8 +283,8 @@ export function ChatPanel({
               }
             }}
             placeholder="Frage zu deinen Quellen …"
-            className="max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-2 text-sm shadow-none focus-visible:ring-0"
-            rows={1}
+            className="max-h-40 min-h-[76px] flex-1 resize-none border-0 bg-transparent px-0 py-2 text-sm shadow-none focus-visible:ring-0"
+            rows={3}
             disabled={isStreaming}
           />
           {isStreaming ? (

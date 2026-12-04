@@ -13,15 +13,17 @@ Nuvora is a source-grounded AI research workspace. Bring documents, web pages, v
 - **Chat with citations.** Streaming answers are grounded in the selected sources, with inline citation chips that open the exact passage.
 - **Keep notes close.** Create, pin, edit and select notes below the source list. Notes feed Studio generation.
 - **Create with Studio.** A single creation menu produces:
-  - Audio Overview
-  - Foliensatz
-  - Video-Übersicht (narrated slideshow)
+  - Audio-Dialog
+  - Folien
+  - Kurzvideo
   - Mindmap
   - Bericht
-  - Lernkarten
+  - Karten
   - Quiz
   - Infografik
 - **Configure before generating.** Each Studio type opens a focused setup dialog for topic, format, length, counts and difficulty.
+- **Download real short videos.** Kurzvideo exports a vertical 1080×1920 MP4 (H.264/AAC) with narration and animated slides, ready for Shorts, TikTok or Reels.
+- **Choose models.** A header dialog switches chat, Studio, speech, YouTube and transcription models. Free/cheap defaults are used; changes reset on refresh.
 - **See progress.** Artifacts appear immediately with a generating state and open in dedicated viewers once ready.
 - **Share and copy.** Publish a read-only notebook link, or copy a shared notebook into your own account.
 - **Work anywhere.** Responsive layout, dark mode and a floating account-free header.
@@ -75,7 +77,7 @@ tests/                      Vitest unit tests
 
 ### AI routing
 
-Chat uses `nvidia/nemotron-3.5-lightning-free` through the Vercel AI Gateway. Studio artifacts and YouTube transcription use `google/gemini-2.5-flash` through the same Gateway for faster structured generation and full-video transcription. Embeddings use `alibaba/qwen3-embedding-0.6b` with a deterministic local fallback. Audio and Video Overviews use one Gateway TTS request each.
+Chat defaults to the free `nvidia/nemotron-3.5-lightning-free`. Studio artifacts use `google/gemini-2.5-flash`, YouTube transcription uses Gemini video understanding, speech uses the free `fish-audio/s3-pro-free` with OpenAI TTS as fallback, and audio transcription uses Whisper. Embeddings use `alibaba/qwen3-embedding-0.6b` with a deterministic local fallback. Models can be switched per session from the header dialog; selections are not persisted.
 
 Authentication on Vercel uses the automatically injected project OIDC token. There is no secondary AI provider and no Gateway key is stored in the browser.
 

@@ -397,13 +397,16 @@ function pickCaptionTrack(player: YouTubePlayer): YouTubeCaptionTrack | null {
   return german ?? tracks[0] ?? null;
 }
 
-async function transcribeYouTubeWithGateway(videoId: string): Promise<string | null> {
+async function transcribeYouTubeWithGateway(
+  videoId: string,
+  modelId?: string,
+): Promise<string | null> {
   const token = process.env.VERCEL_OIDC_TOKEN ?? process.env.AI_GATEWAY_API_KEY;
   if (!token) {
     return null;
   }
 
-  const models = ["google/gemini-2.5-flash", "google/gemini-2.5-flash-lite"];
+  const models = [modelId ?? "google/gemini-2.5-flash"];
 
   for (const model of models) {
     try {
@@ -441,7 +444,7 @@ async function transcribeYouTubeWithGateway(videoId: string): Promise<string | n
             },
           ],
         }),
-        signal: AbortSignal.timeout(120_000),
+        signal: AbortSignal.timeout(35_000),
       });
 
       if (!response.ok) {
@@ -539,7 +542,7 @@ async function fetchJinaVideo(
         accept: "text/plain",
         "x-respond-with": "markdown",
       },
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!response.ok) {
@@ -572,10 +575,25 @@ async function fetchJinaVideo(
     return null;
   }
 }
-export async function extractYouTube(input: string): Promise<ExtractedDocument> {
+export async function extractYouTube(input: string, modelId?: string): Promise<ExtractedDocument> {
   const videoId = parseYouTubeId(input);
   if (!videoId) {
     throw new Error("Die YouTube-URL konnte nicht erkannt werden.");
+  }
+
+  const oembedTitle = await fetchYouTubeTitle(videoId);
+  const gatewayTranscript = await transcribeYouTubeWithGateway(videoId, modelId);
+  if (gatewayTranscript) {
+    return {
+      title: oembedTitle,
+      content: truncate(normalizeText(gatewayTranscript), MAX_TEXT_CHARS),
+      pages: null,
+      metadata: {
+        url: input,
+        videoId,
+        source: "gateway-transcript",
+      },
+    };
   }
 
   const watchUrl = new URL("https://www.youtube.com/watch");
@@ -588,7 +606,7 @@ export async function extractYouTube(input: string): Promise<ExtractedDocument> 
   try {
     const response = await fetch(watchUrl, {
       headers: YOUTUBE_HEADERS,
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(10_000),
     });
     if (response.ok) {
       html = await response.text();
@@ -605,21 +623,7 @@ export async function extractYouTube(input: string): Promise<ExtractedDocument> 
   let title =
     player.videoDetails?.title?.trim() ||
     innertubePlayer?.videoDetails?.title?.trim() ||
-    (await fetchYouTubeTitle(videoId));
-
-  const gatewayTranscript = await transcribeYouTubeWithGateway(videoId);
-  if (gatewayTranscript) {
-    return {
-      title,
-      content: truncate(normalizeText(gatewayTranscript), MAX_TEXT_CHARS),
-      pages: null,
-      metadata: {
-        url: input,
-        videoId,
-        source: "gateway-transcript",
-      },
-    };
-  }
+    oembedTitle;
 
   let lines: string[] = [];
   let source: "captions" | "description" = "captions";

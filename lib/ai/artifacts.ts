@@ -16,7 +16,7 @@ import { mindMapDataSchema } from "@/lib/mindmap-schema";
 import { getErrorMessage, truncate } from "@/lib/utils";
 import { loadArtifactContext } from "./artifact-context";
 import { generateJson } from "./json";
-import { generateTextWithModel, getArtifactModel } from "./provider";
+import { generateTextWithModel, getModelById } from "./provider";
 import { synthesizeSpeech, uploadSpeech } from "./speech";
 
 const SYSTEM_PROMPT =
@@ -86,6 +86,8 @@ export async function generateArtifact(input: {
   sourceIds: string[];
   noteIds: string[];
   options: ArtifactOptions;
+  model: string;
+  speechModel: string;
 }): Promise<void> {
   const db = getUserDb(input.user);
 
@@ -97,7 +99,7 @@ export async function generateArtifact(input: {
       input.noteIds,
     );
     const prompt = promptFor(input.kind, context.notebookTitle, context.context, input.options);
-    const model = getArtifactModel();
+    const model = getModelById(input.model);
     const abortSignal = AbortSignal.timeout(55_000);
 
     let title: string = ARTIFACT_LABELS[input.kind];
@@ -133,7 +135,7 @@ export async function generateArtifact(input: {
         model,
         abortSignal,
       });
-      const audio = await synthesizeSpeech(video.narration, abortSignal);
+      const audio = await synthesizeSpeech(video.narration, abortSignal, input.speechModel);
       mediaUrl = await uploadSpeech(
         `artifacts/${input.user.id}/${input.notebookId}/${input.artifactId}.mp3`,
         audio,
@@ -193,7 +195,7 @@ export async function generateArtifact(input: {
       const speechText = script.lines
         .map((line) => `${line.speaker === "host" ? "Moderation" : "Experte"}: ${line.text}`)
         .join("\n\n");
-      const audio = await synthesizeSpeech(speechText, abortSignal);
+      const audio = await synthesizeSpeech(speechText, abortSignal, input.speechModel);
       mediaUrl = await uploadSpeech(
         `artifacts/${input.user.id}/${input.notebookId}/${input.artifactId}.mp3`,
         audio,
