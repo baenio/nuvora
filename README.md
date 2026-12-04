@@ -218,7 +218,6 @@ The workflow uses disposable placeholder database values; no live Neon connectio
 - **Upload limit:** 4 MB per file to stay within Vercel's serverless request body limit. The limit is enforced in the UI and API with German error messages.
 - **YouTube:** the extractor reads the watch page's caption tracks directly; if captions are unavailable it falls back to the video description and an Innertube/Jina Reader description fallback. Sources that still cannot be read show error details with a retry action.
 - **Audio rate limits:** the free Gateway TTS tier allows five requests per minute. Each Audio or Video Overview makes one speech request.
-- **AI Gateway credits:** the remaining balance is fetched server-side through Vercel OIDC and shown in a floating chip; no Gateway token reaches the browser.
 - **Private blobs:** uploaded files and generated MP3s are never public. The source viewer and `/api/studio/[id]/media` require an authenticated owner session.
 - **Share links:** tokens are 24 random bytes encoded as base64url. They can be revoked at any time from the share dialog. The public share page can copy the notebook, its sources and its shared reports into the visitor's own anonymous account.
 - **Sample workspace:** every new anonymous account receives an "Essen & Trinken" notebook with five sources of different types: a PDF file, pasted text, a website, a YouTube video and an audio file. They are created as pending rows and processed by the same ingestion pipeline as manual sources. All sources start selected.
