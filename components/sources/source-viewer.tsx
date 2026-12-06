@@ -85,7 +85,7 @@ export function SourceViewer({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[85dvh] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+      <DialogContent className="flex h-[85dvh] max-w-6xl flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
         <DialogHeader className="shrink-0 border-b border-border px-6 py-4">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{SOURCE_KIND_LABELS[source.kind] ?? source.kind}</Badge>

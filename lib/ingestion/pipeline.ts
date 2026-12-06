@@ -8,6 +8,7 @@ import { getUserDb } from "@/lib/db";
 import { localEmbed } from "@/lib/embeddings";
 import { getStorageObject } from "@/lib/storage";
 import { truncate } from "@/lib/utils";
+import { splitMp3 } from "./audio";
 import { type ExtractedDocument, extractDocument, extractWebsite, extractYouTube } from "./extract";
 
 export type IngestionInput = {
@@ -77,16 +78,29 @@ async function extractSource(
 
   if (source.kind === "AUDIO") {
     const audio = await readStoredFile(input.buffer, source.storageKey);
-    const result = await transcribe({
-      model: getTranscriptionModelById(input.transcriptionModel),
-      audio,
-      maxRetries: 0,
-    });
+    const isMp3 =
+      source.mimeType === "audio/mpeg" || source.fileName?.toLowerCase().endsWith(".mp3") === true;
+    const chunks = isMp3 ? splitMp3(audio, 4 * 1024 * 1024) : [audio];
+    const results = await Promise.all(
+      chunks.map((chunk) =>
+        transcribe({
+          model: getTranscriptionModelById(input.transcriptionModel),
+          audio: chunk,
+          maxRetries: 0,
+          abortSignal: AbortSignal.timeout(55_000),
+        }),
+      ),
+    );
+    const transcript = results
+      .map((result) => result.text.trim())
+      .filter(Boolean)
+      .join("\n\n");
+
     return {
       title: source.fileName?.replace(/\.[^.]+$/, "") ?? null,
-      content: truncate(result.text.trim(), MAX_TEXT_CHARS),
+      content: truncate(transcript, MAX_TEXT_CHARS),
       pages: null,
-      metadata: { transcribed: true },
+      metadata: { transcribed: true, chunks: chunks.length },
     };
   }
 

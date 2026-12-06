@@ -84,6 +84,18 @@ export async function createStorageUploadUrl(
   );
 }
 
+export async function createStorageDownloadUrl(key: string, expiresIn = 900): Promise<string> {
+  const { bucket, client } = getStorageConfig();
+  return getSignedUrl(
+    client,
+    new GetObjectCommand({
+      Bucket: bucket,
+      Key: normalizeStorageKey(key),
+    }),
+    { expiresIn },
+  );
+}
+
 export async function headStorageObject(
   reference: string,
 ): Promise<{ size: number; contentType: string | undefined }> {
