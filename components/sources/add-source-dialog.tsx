@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_AUDIO_UPLOAD_BYTES } from "@/lib/constants";
+import { MAX_SOURCE_UPLOAD_BYTES } from "@/lib/constants";
 
 type Mode = "file" | "text" | "url" | "youtube" | "audio";
 
@@ -61,14 +61,16 @@ export function AddSourceDialog({
     event.preventDefault();
     setError(null);
 
-    if (mode === "audio") {
+    if (mode === "file" || mode === "audio") {
       const selected = file;
       if (!selected) {
-        setError("Bitte wähle eine Audiodatei aus.");
+        setError(
+          mode === "audio" ? "Bitte wähle eine Audiodatei aus." : "Bitte wähle eine Datei aus.",
+        );
         return;
       }
-      if (selected.size > MAX_AUDIO_UPLOAD_BYTES) {
-        setError("Audiodateien dürfen höchstens 25 MB groß sein.");
+      if (selected.size > MAX_SOURCE_UPLOAD_BYTES) {
+        setError("Dateien dürfen höchstens 25 MB groß sein.");
         return;
       }
 
@@ -114,21 +116,20 @@ export function AddSourceDialog({
           body: selected,
         });
         if (!uploadResponse.ok) {
-          throw new Error("Die Audiodatei konnte nicht hochgeladen werden.");
+          throw new Error("Die Datei konnte nicht hochgeladen werden.");
         }
 
         const response = await fetch("/api/sources", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            mode: "audio",
             notebookId,
             title: title.trim() || undefined,
             fileName: selected.name,
             mimeType: selected.type || presignData.contentType,
             fileSize: selected.size,
             storageKey: presignData.storageKey,
-            transcriptionModel: modelSettings.transcription,
+            transcriptionModel: mode === "audio" ? modelSettings.transcription : undefined,
           }),
         });
         const data: unknown = await response.json().catch(() => null);
@@ -136,12 +137,15 @@ export function AddSourceDialog({
           const message =
             data && typeof data === "object" && "error" in data && typeof data.error === "string"
               ? data.error
-              : "Die Audioquelle konnte nicht angelegt werden.";
+              : "Die Quelle konnte nicht angelegt werden.";
           throw new Error(message);
         }
 
         toast.success("Quelle hinzugefügt", {
-          description: "Die Transkription läuft im Hintergrund.",
+          description:
+            mode === "audio"
+              ? "Die Transkription läuft im Hintergrund."
+              : "Die Quelle wird im Hintergrund verarbeitet.",
         });
         reset();
         setOpen(false);
@@ -160,17 +164,7 @@ export function AddSourceDialog({
     formData.set("youtubeModel", modelSettings.youtube);
     formData.set("transcriptionModel", modelSettings.transcription);
 
-    if (mode === "file") {
-      const selected = file;
-      if (!selected) {
-        setError("Bitte wähle eine Datei aus.");
-        return;
-      }
-      formData.set("file", selected);
-      if (title.trim()) {
-        formData.set("title", title.trim());
-      }
-    } else if (mode === "text") {
+    if (mode === "text") {
       formData.set("title", title);
       formData.set("content", content);
     } else {
@@ -266,7 +260,7 @@ export function AddSourceDialog({
                 accept=".pdf,.docx,.txt,.md,.markdown,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 file={file}
                 onFile={setFile}
-                hint="PDF, DOCX, TXT oder Markdown · max. 4 MB"
+                hint="PDF, DOCX, TXT oder Markdown · max. 25 MB"
               />
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="source-file-title">Titel (optional)</Label>

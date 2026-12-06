@@ -42,13 +42,14 @@ export function SourceViewer({
 }) {
   const [selection, setSelection] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const highlightRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!open || !initialChunkId) {
       return;
     }
     const timer = window.setTimeout(() => {
-      const element = document.getElementById(`chunk-${initialChunkId}`);
+      const element = highlightRef.current ?? document.getElementById(`chunk-${initialChunkId}`);
       element?.scrollIntoView({ block: "center", behavior: "smooth" });
     }, 200);
     return () => window.clearTimeout(timer);
@@ -141,24 +142,30 @@ export function SourceViewer({
             onMouseUp={handleSelection}
             className="px-6 py-5 text-[15px] leading-7"
           >
-            {chunks.map((chunk) => (
-              <div
-                key={chunk.id}
-                id={`chunk-${chunk.id}`}
-                className={
-                  initialChunkId === chunk.id
-                    ? "scroll-mt-24 rounded-xl bg-highlight/70 px-3 py-2 ring-1 ring-amber-400/40"
-                    : "scroll-mt-24 rounded-xl px-3 py-2 transition-colors hover:bg-muted/40"
-                }
-              >
-                {chunk.page ? (
-                  <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                    Seite {chunk.page}
-                  </div>
-                ) : null}
-                <p className="whitespace-pre-wrap">{chunk.content}</p>
-              </div>
-            ))}
+            {(() => {
+              const fullContent =
+                source.content || chunks.map((chunk) => chunk.content).join("\n\n");
+              const selectedChunk = chunks.find((chunk) => chunk.id === initialChunkId);
+
+              if (selectedChunk && fullContent.length > 0) {
+                const start = Math.max(0, Math.min(selectedChunk.startOffset, fullContent.length));
+                const end = Math.max(start, Math.min(selectedChunk.endOffset, fullContent.length));
+                return (
+                  <p className="whitespace-pre-wrap">
+                    {fullContent.slice(0, start)}
+                    <mark
+                      ref={highlightRef}
+                      className="scroll-mt-24 rounded bg-highlight/70 px-1 ring-1 ring-amber-400/40"
+                    >
+                      {fullContent.slice(start, end)}
+                    </mark>
+                    {fullContent.slice(end)}
+                  </p>
+                );
+              }
+
+              return <p className="whitespace-pre-wrap">{fullContent}</p>;
+            })()}
           </div>
         </ScrollArea>
       </DialogContent>

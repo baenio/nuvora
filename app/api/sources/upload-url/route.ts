@@ -1,15 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { touchSession } from "@/lib/auth/session";
-import { MAX_AUDIO_UPLOAD_BYTES } from "@/lib/constants";
+import { MAX_SOURCE_UPLOAD_BYTES } from "@/lib/constants";
 import { getUserDb } from "@/lib/db";
 import { createStorageUploadUrl } from "@/lib/storage";
 import { slugify } from "@/lib/utils";
-import { audioUploadUrlSchema, firstZodError } from "@/lib/validation";
+import { firstZodError, uploadUrlSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const AUDIO_MIME_TYPES: Record<string, string> = {
+const UPLOAD_MIME_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  txt: "text/plain",
+  md: "text/markdown",
+  markdown: "text/markdown",
   mp3: "audio/mpeg",
   m4a: "audio/mp4",
   wav: "audio/wav",
@@ -33,22 +38,23 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "Ungültige Anfrage." }, { status: 400 });
   }
 
-  const parsed = audioUploadUrlSchema.safeParse(payload);
+  const parsed = uploadUrlSchema.safeParse(payload);
   if (!parsed.success) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
   }
 
-  if (parsed.data.fileSize > MAX_AUDIO_UPLOAD_BYTES) {
-    return Response.json(
-      { error: "Audiodateien dürfen höchstens 25 MB groß sein." },
-      { status: 400 },
-    );
+  if (parsed.data.fileSize > MAX_SOURCE_UPLOAD_BYTES) {
+    return Response.json({ error: "Dateien dürfen höchstens 25 MB groß sein." }, { status: 400 });
   }
 
   const extension = parsed.data.fileName.split(".").pop()?.toLowerCase() ?? "";
-  if (!AUDIO_MIME_TYPES[extension]) {
+  const contentType = UPLOAD_MIME_TYPES[extension];
+  if (!contentType) {
     return Response.json(
-      { error: "Unterstützt werden MP3, M4A, WAV, OGG, WebM, AAC und FLAC." },
+      {
+        error:
+          "Unterstützt werden PDF, DOCX, TXT, Markdown, MP3, M4A, WAV, OGG, WebM, AAC und FLAC.",
+      },
       { status: 400 },
     );
   }
@@ -62,10 +68,7 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "Notebook nicht gefunden." }, { status: 404 });
   }
 
-  const contentType = parsed.data.mimeType.startsWith("audio/")
-    ? parsed.data.mimeType
-    : AUDIO_MIME_TYPES[extension];
-  const fileName = slugify(parsed.data.fileName) || "audio";
+  const fileName = slugify(parsed.data.fileName) || "datei";
   const storageKey = `sources/${user.id}/${parsed.data.notebookId}/${randomUUID()}-${fileName}.${extension}`;
 
   try {
