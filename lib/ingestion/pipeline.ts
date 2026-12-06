@@ -80,13 +80,15 @@ async function extractSource(
     const audio = await readStoredFile(input.buffer, source.storageKey);
     const isMp3 =
       source.mimeType === "audio/mpeg" || source.fileName?.toLowerCase().endsWith(".mp3") === true;
-    const chunks = isMp3 ? splitMp3(audio, 4 * 1024 * 1024) : [audio];
+    const chunks = isMp3
+      ? splitMp3(audio, Math.max(6 * 1024 * 1024, Math.ceil(audio.length / 4)))
+      : [audio];
     const results = await Promise.all(
       chunks.map((chunk) =>
         transcribe({
           model: getTranscriptionModelById(input.transcriptionModel),
           audio: chunk,
-          maxRetries: 0,
+          maxRetries: 1,
           abortSignal: AbortSignal.timeout(55_000),
         }),
       ),
