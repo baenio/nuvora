@@ -1,12 +1,12 @@
 ﻿import "server-only";
 
-import { get } from "@vercel/blob";
 import { embedMany, transcribe } from "ai";
 import { getEmbeddingModel, getTranscriptionModelById } from "@/lib/ai/provider";
 import { chunkText, countWords, type PageStart } from "@/lib/chunking";
 import { GATEWAY_EMBEDDING_MODEL, LOCAL_EMBEDDING_MODEL, MAX_TEXT_CHARS } from "@/lib/constants";
 import { getUserDb } from "@/lib/db";
 import { localEmbed } from "@/lib/embeddings";
+import { getStorageObject } from "@/lib/storage";
 import { truncate } from "@/lib/utils";
 import { type ExtractedDocument, extractDocument, extractWebsite, extractYouTube } from "./extract";
 
@@ -21,20 +21,15 @@ export type IngestionInput = {
   transcriptionModel?: string;
 };
 
-async function readBlob(buffer: Uint8Array | undefined, blobUrl: string | null) {
+async function readStoredFile(buffer: Uint8Array | undefined, storageKey: string | null) {
   if (buffer) {
     return buffer;
   }
-  if (!blobUrl) {
+  if (!storageKey) {
     throw new Error("Die Datei ist nicht mehr verfügbar.");
   }
 
-  const result = await get(blobUrl, { access: "private" });
-  if (!result) {
-    throw new Error("Die Datei konnte nicht aus dem Speicher geladen werden.");
-  }
-
-  return new Uint8Array(await new Response(result.stream).arrayBuffer());
+  return getStorageObject(storageKey);
 }
 
 function buildPageStarts(pages: Array<{ page: number; text: string }>): {
@@ -60,7 +55,7 @@ async function extractSource(
   source: {
     kind: string;
     originalUrl: string | null;
-    blobUrl: string | null;
+    storageKey: string | null;
     content: string;
     fileName: string | null;
     mimeType: string | null;
@@ -81,7 +76,7 @@ async function extractSource(
   }
 
   if (source.kind === "AUDIO") {
-    const audio = await readBlob(input.buffer, source.blobUrl);
+    const audio = await readStoredFile(input.buffer, source.storageKey);
     const result = await transcribe({
       model: getTranscriptionModelById(input.transcriptionModel),
       audio,
@@ -104,7 +99,7 @@ async function extractSource(
     };
   }
 
-  const buffer = await readBlob(input.buffer, source.blobUrl);
+  const buffer = await readStoredFile(input.buffer, source.storageKey);
   const fileName = input.fileName ?? source.fileName ?? "quelle.txt";
   const mimeType = input.mimeType ?? source.mimeType ?? "application/octet-stream";
   return extractDocument({ buffer, fileName, mimeType });

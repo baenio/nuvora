@@ -1,12 +1,12 @@
 ﻿"use server";
 
 import { randomBytes } from "node:crypto";
-import { del } from "@vercel/blob";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { touchSession } from "@/lib/auth/session";
 import { getUserDb } from "@/lib/db";
 import { ingestSource } from "@/lib/ingestion/pipeline";
+import { deleteStorageObject } from "@/lib/storage";
 import type {
   ActionResult,
   CreateNotebookResult,
@@ -237,7 +237,7 @@ export async function deleteSource(sourceId: string): Promise<ActionResult> {
     const db = getUserDb(user);
     const source = await db.source.findFirst({
       where: { id: parsed.data.sourceId },
-      select: { id: true, blobUrl: true, notebookId: true },
+      select: { id: true, storageKey: true, notebookId: true },
     });
 
     if (!source) {
@@ -246,9 +246,9 @@ export async function deleteSource(sourceId: string): Promise<ActionResult> {
 
     await db.source.delete({ where: { id: source.id } });
 
-    if (source.blobUrl) {
+    if (source.storageKey) {
       try {
-        await del(source.blobUrl);
+        await deleteStorageObject(source.storageKey);
       } catch {
         // The database record is gone; a leftover blob is not a user-facing error.
       }
@@ -450,7 +450,7 @@ export async function deleteStudioOutput(outputId: string): Promise<ActionResult
     await db.studioOutput.delete({ where: { id: parsed.data.outputId } });
     if (output.mediaUrl) {
       try {
-        await del(output.mediaUrl);
+        await deleteStorageObject(output.mediaUrl);
       } catch {
         // Best-effort media cleanup.
       }

@@ -25,7 +25,7 @@ export function NewNotebookDialog({
   open: controlledOpen,
   onOpenChange,
 }: {
-  trigger?: React.ReactNode;
+  trigger?: React.ReactElement;
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -62,14 +62,16 @@ export function NewNotebookDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger ? (
-        <DialogTrigger asChild>{trigger}</DialogTrigger>
+        <DialogTrigger render={trigger} />
       ) : controlledOpen === undefined ? (
-        <DialogTrigger asChild>
-          <Button size="sm" className="gap-1.5">
-            <Plus className="size-4" />
-            Neues Notebook
-          </Button>
-        </DialogTrigger>
+        <DialogTrigger
+          render={
+            <Button size="sm" className="gap-1.5">
+              <Plus className="size-4" />
+              Neues Notebook
+            </Button>
+          }
+        />
       ) : null}
       <DialogContent>
         <DialogHeader>

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   FilePlus2,
@@ -48,6 +48,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { relativeTime, truncate } from "@/lib/utils";
 
 export function NotesPanel({
@@ -162,33 +163,47 @@ export function NotesPanel({
           <h2 className="text-sm font-semibold">Notizen</h2>
         </div>
         <div className="flex items-center gap-0.5">
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Notizen durchsuchen"
-            title="Notizen durchsuchen"
-            onClick={() => {
-              setSearchOpen((open) => !open);
-              if (searchOpen) {
-                setQuery("");
+          {notes.length > 0 ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="Notizen durchsuchen"
+                    onClick={() => {
+                      setSearchOpen((open) => !open);
+                      if (searchOpen) {
+                        setQuery("");
+                      }
+                    }}
+                  >
+                    <Search className="size-4" />
+                  </Button>
+                }
+              />
+              <TooltipContent>Notizen durchsuchen</TooltipContent>
+            </Tooltip>
+          ) : null}
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label="Notiz hinzufügen"
+                  onClick={openNew}
+                >
+                  <Plus className="size-4" />
+                </Button>
               }
-            }}
-          >
-            <Search className="size-4" />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Notiz hinzufügen"
-            title="Notiz hinzufügen"
-            onClick={openNew}
-          >
-            <Plus className="size-4" />
-          </Button>
+            />
+            <TooltipContent>Notiz hinzufügen</TooltipContent>
+          </Tooltip>
         </div>
       </header>
 
-      {searchOpen ? (
+      {searchOpen && notes.length > 0 ? (
         <div className="absolute left-3 right-3 top-12 z-20">
           <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-1.5 shadow-xl">
             <Search className="size-3.5 shrink-0 text-muted-foreground" />
@@ -277,22 +292,24 @@ export function NotesPanel({
                 </button>
 
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="size-7 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 max-sm:opacity-100"
-                      aria-label="Notiz-Menü"
-                    >
-                      <MoreHorizontal className="size-3.5" />
-                    </Button>
-                  </DropdownMenuTrigger>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-7 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 data-[popup-open]:opacity-100 max-sm:opacity-100"
+                        aria-label="Notiz-Menü"
+                      >
+                        <MoreHorizontal className="size-3.5" />
+                      </Button>
+                    }
+                  />
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => openEdit(note)}>
+                    <DropdownMenuItem onClick={() => openEdit(note)}>
                       <Pencil className="size-4" />
                       Bearbeiten
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => togglePin(note)}>
+                    <DropdownMenuItem onClick={() => togglePin(note)}>
                       {note.pinned ? (
                         <>
                           <PinOff className="size-4" />
@@ -305,14 +322,14 @@ export function NotesPanel({
                         </>
                       )}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => convert(note)}>
+                    <DropdownMenuItem onClick={() => convert(note)}>
                       <FilePlus2 className="size-4" />
                       In Quelle umwandeln
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       className="text-destructive focus:text-destructive"
-                      onSelect={() => setDeleteTarget(note)}
+                      onClick={() => setDeleteTarget(note)}
                     >
                       <Trash2 className="size-4" />
                       Löschen

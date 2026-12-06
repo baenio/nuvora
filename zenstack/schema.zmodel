@@ -67,12 +67,6 @@ enum StudioStatus {
     ERROR
 }
 
-enum AudioStatus {
-    DRAFT
-    GENERATING
-    READY
-    ERROR
-}
 
 model User {
     id          String     @id @default(cuid())
@@ -117,9 +111,7 @@ model Notebook {
     messages    ChatMessage[]
     notes       Note[]
     outputs     StudioOutput[]
-    audio       AudioOverview[]
-    mindMap     MindMap?
-    discoveries Discovery[]
+
 
     @@index([ownerId, updatedAt])
     @@allow("all", auth().id != null && auth().id == ownerId)
@@ -134,7 +126,7 @@ model Source {
     status       SourceStatus @default(PENDING)
     title        String       @length(1, 300)
     originalUrl  String?
-    blobUrl      String?
+    storageKey   String?
     mimeType     String?
     fileName     String?
     fileSize     Int?
@@ -241,43 +233,4 @@ model StudioOutput {
     @@allow("read", auth().shareToken != null && notebook.shareToken != null && auth().shareToken == notebook.shareToken)
 }
 
-model AudioOverview {
-    id         String      @id @default(cuid())
-    notebook   Notebook    @relation(fields: [notebookId], references: [id], onDelete: Cascade)
-    notebookId String
-    title      String
-    status     AudioStatus @default(DRAFT)
-    script     Json?
-    error      String?
-    createdAt  DateTime    @default(now())
-    updatedAt  DateTime    @updatedAt
-
-    @@index([notebookId, createdAt])
-    @@allow("all", auth().id != null && notebook.ownerId == auth().id)
-}
-
-model MindMap {
-    id         String   @id @default(cuid())
-    notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
-    notebookId String   @unique
-    data       Json
-    createdAt  DateTime @default(now())
-    updatedAt  DateTime @updatedAt
-
-    @@allow("all", auth().id != null && notebook.ownerId == auth().id)
-}
-
-model Discovery {
-    id         String   @id @default(cuid())
-    notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
-    notebookId String
-    title      String
-    url        String
-    reason     String
-    kind       String   @default("WEB")
-    createdAt  DateTime @default(now())
-
-    @@index([notebookId, createdAt])
-    @@allow("all", auth().id != null && notebook.ownerId == auth().id)
-}
 

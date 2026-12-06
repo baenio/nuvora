@@ -30,6 +30,9 @@ export async function POST(request: Request): Promise<Response> {
   const { notebookId, kind, sourceIds, noteIds, options } = parsed.data;
   const model = resolveModel("studio", parsed.data.model);
   const speechModel = resolveModel("speech", parsed.data.speechModel);
+  const videoModel = resolveModel("video", parsed.data.videoModel);
+  const hostVoice = parsed.data.hostVoice ?? "nova";
+  const expertVoice = parsed.data.expertVoice ?? "onyx";
   const db = getUserDb(user);
 
   const notebook = await db.notebook.findFirst({
@@ -76,6 +79,9 @@ export async function POST(request: Request): Promise<Response> {
       options,
       model,
       speechModel,
+      videoModel,
+      hostVoice,
+      expertVoice,
     });
   });
 

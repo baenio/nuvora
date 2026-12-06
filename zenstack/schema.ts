@@ -220,24 +220,6 @@ export class SchemaType implements SchemaDef {
                     type: "StudioOutput",
                     array: true,
                     relation: { opposite: "notebook" }
-                },
-                audio: {
-                    name: "audio",
-                    type: "AudioOverview",
-                    array: true,
-                    relation: { opposite: "notebook" }
-                },
-                mindMap: {
-                    name: "mindMap",
-                    type: "MindMap",
-                    optional: true,
-                    relation: { opposite: "notebook" }
-                },
-                discoveries: {
-                    name: "discoveries",
-                    type: "Discovery",
-                    array: true,
-                    relation: { opposite: "notebook" }
                 }
             },
             attributes: [
@@ -294,8 +276,8 @@ export class SchemaType implements SchemaDef {
                     type: "String",
                     optional: true
                 },
-                blobUrl: {
-                    name: "blobUrl",
+                storageKey: {
+                    name: "storageKey",
                     type: "String",
                     optional: true
                 },
@@ -756,179 +738,6 @@ export class SchemaType implements SchemaDef {
             uniqueFields: {
                 id: { type: "String" }
             }
-        },
-        AudioOverview: {
-            name: "AudioOverview",
-            fields: {
-                id: {
-                    name: "id",
-                    type: "String",
-                    id: true,
-                    attributes: [{ name: "@id" }, { name: "@default", args: [{ name: "value", value: ExpressionUtils.call("cuid") }] }] as readonly AttributeApplication[],
-                    default: ExpressionUtils.call("cuid") as FieldDefault
-                },
-                notebook: {
-                    name: "notebook",
-                    type: "Notebook",
-                    attributes: [{ name: "@relation", args: [{ name: "fields", value: ExpressionUtils.array("String", [ExpressionUtils.field("notebookId")]) }, { name: "references", value: ExpressionUtils.array("String", [ExpressionUtils.field("id")]) }, { name: "onDelete", value: ExpressionUtils.literal("Cascade") }] }] as readonly AttributeApplication[],
-                    relation: { opposite: "audio", fields: ["notebookId"], references: ["id"], onDelete: "Cascade" }
-                },
-                notebookId: {
-                    name: "notebookId",
-                    type: "String",
-                    foreignKeyFor: [
-                        "notebook"
-                    ] as readonly string[]
-                },
-                title: {
-                    name: "title",
-                    type: "String"
-                },
-                status: {
-                    name: "status",
-                    type: "AudioStatus",
-                    attributes: [{ name: "@default", args: [{ name: "value", value: ExpressionUtils.literal("DRAFT") }] }] as readonly AttributeApplication[],
-                    default: "DRAFT" as FieldDefault
-                },
-                script: {
-                    name: "script",
-                    type: "Json",
-                    optional: true
-                },
-                error: {
-                    name: "error",
-                    type: "String",
-                    optional: true
-                },
-                createdAt: {
-                    name: "createdAt",
-                    type: "DateTime",
-                    attributes: [{ name: "@default", args: [{ name: "value", value: ExpressionUtils.call("now") }] }] as readonly AttributeApplication[],
-                    default: ExpressionUtils.call("now") as FieldDefault
-                },
-                updatedAt: {
-                    name: "updatedAt",
-                    type: "DateTime",
-                    updatedAt: true,
-                    attributes: [{ name: "@updatedAt" }] as readonly AttributeApplication[]
-                }
-            },
-            attributes: [
-                { name: "@@index", args: [{ name: "fields", value: ExpressionUtils.array("String", [ExpressionUtils.field("notebookId"), ExpressionUtils.field("createdAt")]) }] },
-                { name: "@@allow", args: [{ name: "operation", value: ExpressionUtils.literal("all") }, { name: "condition", value: ExpressionUtils.binary(ExpressionUtils.binary(ExpressionUtils.member(ExpressionUtils.call("auth"), ["id"]), "!=", ExpressionUtils._null()), "&&", ExpressionUtils.binary(ExpressionUtils.member(ExpressionUtils.field("notebook"), ["ownerId"]), "==", ExpressionUtils.member(ExpressionUtils.call("auth"), ["id"]))) }] }
-            ] as readonly AttributeApplication[],
-            idFields: ["id"],
-            uniqueFields: {
-                id: { type: "String" }
-            }
-        },
-        MindMap: {
-            name: "MindMap",
-            fields: {
-                id: {
-                    name: "id",
-                    type: "String",
-                    id: true,
-                    attributes: [{ name: "@id" }, { name: "@default", args: [{ name: "value", value: ExpressionUtils.call("cuid") }] }] as readonly AttributeApplication[],
-                    default: ExpressionUtils.call("cuid") as FieldDefault
-                },
-                notebook: {
-                    name: "notebook",
-                    type: "Notebook",
-                    attributes: [{ name: "@relation", args: [{ name: "fields", value: ExpressionUtils.array("String", [ExpressionUtils.field("notebookId")]) }, { name: "references", value: ExpressionUtils.array("String", [ExpressionUtils.field("id")]) }, { name: "onDelete", value: ExpressionUtils.literal("Cascade") }] }] as readonly AttributeApplication[],
-                    relation: { opposite: "mindMap", fields: ["notebookId"], references: ["id"], onDelete: "Cascade" }
-                },
-                notebookId: {
-                    name: "notebookId",
-                    type: "String",
-                    unique: true,
-                    attributes: [{ name: "@unique" }] as readonly AttributeApplication[],
-                    foreignKeyFor: [
-                        "notebook"
-                    ] as readonly string[]
-                },
-                data: {
-                    name: "data",
-                    type: "Json"
-                },
-                createdAt: {
-                    name: "createdAt",
-                    type: "DateTime",
-                    attributes: [{ name: "@default", args: [{ name: "value", value: ExpressionUtils.call("now") }] }] as readonly AttributeApplication[],
-                    default: ExpressionUtils.call("now") as FieldDefault
-                },
-                updatedAt: {
-                    name: "updatedAt",
-                    type: "DateTime",
-                    updatedAt: true,
-                    attributes: [{ name: "@updatedAt" }] as readonly AttributeApplication[]
-                }
-            },
-            attributes: [
-                { name: "@@allow", args: [{ name: "operation", value: ExpressionUtils.literal("all") }, { name: "condition", value: ExpressionUtils.binary(ExpressionUtils.binary(ExpressionUtils.member(ExpressionUtils.call("auth"), ["id"]), "!=", ExpressionUtils._null()), "&&", ExpressionUtils.binary(ExpressionUtils.member(ExpressionUtils.field("notebook"), ["ownerId"]), "==", ExpressionUtils.member(ExpressionUtils.call("auth"), ["id"]))) }] }
-            ] as readonly AttributeApplication[],
-            idFields: ["id"],
-            uniqueFields: {
-                id: { type: "String" },
-                notebookId: { type: "String" }
-            }
-        },
-        Discovery: {
-            name: "Discovery",
-            fields: {
-                id: {
-                    name: "id",
-                    type: "String",
-                    id: true,
-                    attributes: [{ name: "@id" }, { name: "@default", args: [{ name: "value", value: ExpressionUtils.call("cuid") }] }] as readonly AttributeApplication[],
-                    default: ExpressionUtils.call("cuid") as FieldDefault
-                },
-                notebook: {
-                    name: "notebook",
-                    type: "Notebook",
-                    attributes: [{ name: "@relation", args: [{ name: "fields", value: ExpressionUtils.array("String", [ExpressionUtils.field("notebookId")]) }, { name: "references", value: ExpressionUtils.array("String", [ExpressionUtils.field("id")]) }, { name: "onDelete", value: ExpressionUtils.literal("Cascade") }] }] as readonly AttributeApplication[],
-                    relation: { opposite: "discoveries", fields: ["notebookId"], references: ["id"], onDelete: "Cascade" }
-                },
-                notebookId: {
-                    name: "notebookId",
-                    type: "String",
-                    foreignKeyFor: [
-                        "notebook"
-                    ] as readonly string[]
-                },
-                title: {
-                    name: "title",
-                    type: "String"
-                },
-                url: {
-                    name: "url",
-                    type: "String"
-                },
-                reason: {
-                    name: "reason",
-                    type: "String"
-                },
-                kind: {
-                    name: "kind",
-                    type: "String",
-                    attributes: [{ name: "@default", args: [{ name: "value", value: ExpressionUtils.literal("WEB") }] }] as readonly AttributeApplication[],
-                    default: "WEB" as FieldDefault
-                },
-                createdAt: {
-                    name: "createdAt",
-                    type: "DateTime",
-                    attributes: [{ name: "@default", args: [{ name: "value", value: ExpressionUtils.call("now") }] }] as readonly AttributeApplication[],
-                    default: ExpressionUtils.call("now") as FieldDefault
-                }
-            },
-            attributes: [
-                { name: "@@index", args: [{ name: "fields", value: ExpressionUtils.array("String", [ExpressionUtils.field("notebookId"), ExpressionUtils.field("createdAt")]) }] },
-                { name: "@@allow", args: [{ name: "operation", value: ExpressionUtils.literal("all") }, { name: "condition", value: ExpressionUtils.binary(ExpressionUtils.binary(ExpressionUtils.member(ExpressionUtils.call("auth"), ["id"]), "!=", ExpressionUtils._null()), "&&", ExpressionUtils.binary(ExpressionUtils.member(ExpressionUtils.field("notebook"), ["ownerId"]), "==", ExpressionUtils.member(ExpressionUtils.call("auth"), ["id"]))) }] }
-            ] as readonly AttributeApplication[],
-            idFields: ["id"],
-            uniqueFields: {
-                id: { type: "String" }
-            }
         }
     } as const;
     typeDefs = {
@@ -1017,15 +826,6 @@ export class SchemaType implements SchemaDef {
             name: "StudioStatus",
             values: {
                 PENDING: "PENDING",
-                GENERATING: "GENERATING",
-                READY: "READY",
-                ERROR: "ERROR"
-            }
-        },
-        AudioStatus: {
-            name: "AudioStatus",
-            values: {
-                DRAFT: "DRAFT",
                 GENERATING: "GENERATING",
                 READY: "READY",
                 ERROR: "ERROR"

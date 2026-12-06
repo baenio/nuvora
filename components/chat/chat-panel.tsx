@@ -4,6 +4,7 @@ import { ArrowUpRight, Send, Sparkles, Square } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MessageList } from "@/components/chat/message-list";
+import { ModelPicker } from "@/components/model-picker";
 import { useModelSettings } from "@/components/model-settings-provider";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,7 +32,7 @@ export function ChatPanel({
   onComposerChange: (value: string) => void;
   onCitationClick: (citation: ChatCitation) => void;
 }) {
-  const { settings: modelSettings } = useModelSettings();
+  const { settings: modelSettings, setModel } = useModelSettings();
   const [messages, setMessages] = useState<ChatUiMessage[]>(initialMessages);
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -47,6 +48,7 @@ export function ChatPanel({
             answer,
             messageId,
             sourceIds: selectedSourceIds,
+            model: modelSettings.chat,
           }),
         });
         if (!response.ok) {
@@ -68,7 +70,7 @@ export function ChatPanel({
         // Suggestions are optional.
       }
     },
-    [notebookId, selectedSourceIds],
+    [modelSettings.chat, notebookId, selectedSourceIds],
   );
 
   const send = useCallback(
@@ -246,7 +248,14 @@ export function ChatPanel({
         abortRef.current = null;
       }
     },
-    [isStreaming, loadSuggestions, notebookId, onComposerChange, selectedSourceIds],
+    [
+      isStreaming,
+      loadSuggestions,
+      modelSettings.chat,
+      notebookId,
+      onComposerChange,
+      selectedSourceIds,
+    ],
   );
 
   return (
@@ -271,45 +280,60 @@ export function ChatPanel({
           </p>
         ) : null}
 
-        <div className="pointer-events-auto mx-auto flex max-w-3xl items-end gap-1.5 rounded-2xl border border-border/80 bg-card/95 p-1.5 pl-3.5 shadow-xl backdrop-blur">
-          <Textarea
-            id="chat-composer"
-            value={composer}
-            onChange={(event) => onComposerChange(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                void send(composer);
-              }
-            }}
-            placeholder="Frage zu deinen Quellen …"
-            className="max-h-40 min-h-[76px] flex-1 resize-none border-0 bg-transparent px-0 py-2 text-sm shadow-none focus-visible:ring-0"
-            rows={3}
-            disabled={isStreaming}
-          />
-          {isStreaming ? (
-            <Button
-              type="button"
-              size="icon"
-              variant="secondary"
-              className="size-9 shrink-0 rounded-full"
-              aria-label="Antwort stoppen"
-              onClick={() => abortRef.current?.abort()}
-            >
-              <Square className="size-3.5" />
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              size="icon"
-              className="size-9 shrink-0 rounded-full"
-              aria-label="Frage senden"
-              onClick={() => void send(composer)}
-              disabled={composer.trim().length === 0}
-            >
-              <Send className="size-4" />
-            </Button>
-          )}
+        <div className="pointer-events-auto mx-auto flex max-w-3xl flex-col rounded-2xl border border-border/80 bg-card/95 p-1.5 shadow-xl backdrop-blur">
+          <div className="flex items-end gap-1.5 pl-2">
+            <Textarea
+              id="chat-composer"
+              value={composer}
+              onChange={(event) => onComposerChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  void send(composer);
+                }
+              }}
+              placeholder="Frage zu deinen Quellen …"
+              className="max-h-40 min-h-[76px] flex-1 resize-none border-0 bg-transparent px-0 py-2 text-sm shadow-none focus-visible:ring-0"
+              rows={3}
+              disabled={isStreaming}
+            />
+            {isStreaming ? (
+              <Button
+                type="button"
+                size="icon"
+                variant="secondary"
+                className="size-9 shrink-0 rounded-full"
+                aria-label="Antwort stoppen"
+                onClick={() => abortRef.current?.abort()}
+              >
+                <Square className="size-3.5" />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="icon"
+                className="size-9 shrink-0 rounded-full"
+                aria-label="Frage senden"
+                onClick={() => void send(composer)}
+                disabled={composer.trim().length === 0}
+              >
+                <Send className="size-4" />
+              </Button>
+            )}
+          </div>
+          <div className="flex items-end justify-between gap-2 border-t border-border/50 px-1 pt-1">
+            <ModelPicker
+              task="chat"
+              value={modelSettings.chat}
+              onChange={(value) => setModel("chat", value)}
+              label="Chat-Modell"
+              compact
+              className="max-w-[190px]"
+            />
+            <span className="pb-1 text-[10px] text-muted-foreground">
+              Antworten nur aus ausgewählten Quellen
+            </span>
+          </div>
         </div>
       </div>
     </section>

@@ -1,4 +1,4 @@
-﻿import { revalidatePath } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { touchSession } from "@/lib/auth/session";
 import { getUserDb } from "@/lib/db";
@@ -20,7 +20,7 @@ export async function POST(
   const { id } = await params;
   const parsedId = idParamSchema.safeParse(id);
   if (!parsedId.success) {
-    return Response.json({ error: "UngÃ¼ltige Quellen-ID." }, { status: 400 });
+    return Response.json({ error: "Ungültige Quellen-ID." }, { status: 400 });
   }
 
   const db = getUserDb(user);

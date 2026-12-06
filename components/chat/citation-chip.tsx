@@ -19,17 +19,19 @@ export function CitationChip({
   }
 
   return (
-    <Tooltip delayDuration={150}>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          className="citation-mark"
-          onClick={() => onOpen?.(citation)}
-          aria-label={`Zitat ${marker}: ${citation.sourceTitle}`}
-        >
-          {marker}
-        </button>
-      </TooltipTrigger>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            className="citation-mark"
+            onClick={() => onOpen?.(citation)}
+            aria-label={`Zitat ${marker}: ${citation.sourceTitle}`}
+          >
+            {marker}
+          </button>
+        }
+      />
       <TooltipContent side="top" className="max-w-sm p-3">
         <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-primary">
           <FileText className="size-3" />

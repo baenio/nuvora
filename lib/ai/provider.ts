@@ -38,6 +38,10 @@ export function getTranscriptionModelById(modelId?: string): TranscriptionModel 
   return gateway.transcription(modelId ?? GATEWAY_TRANSCRIPTION_MODEL);
 }
 
+export function getVideoModelById(modelId: string) {
+  return gateway.video(modelId);
+}
+
 export function getEmbeddingModel(): EmbeddingModel {
   return gateway.embedding(GATEWAY_EMBEDDING_MODEL);
 }

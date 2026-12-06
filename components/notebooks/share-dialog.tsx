@@ -25,7 +25,7 @@ export function ShareDialog({
 }: {
   notebookId: string;
   initialToken: string | null;
-  trigger?: React.ReactNode;
+  trigger?: React.ReactElement;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -89,14 +89,16 @@ export function ShareDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger ? (
-        <DialogTrigger asChild>{trigger}</DialogTrigger>
+        <DialogTrigger render={trigger} />
       ) : controlledOpen === undefined ? (
-        <DialogTrigger asChild>
-          <Button variant="outline" size="sm" className="gap-1.5">
-            <Share2 className="size-3.5" />
-            Teilen
-          </Button>
-        </DialogTrigger>
+        <DialogTrigger
+          render={
+            <Button variant="outline" size="sm" className="gap-1.5">
+              <Share2 className="size-3.5" />
+              Teilen
+            </Button>
+          }
+        />
       ) : null}
       <DialogContent>
         <DialogHeader>

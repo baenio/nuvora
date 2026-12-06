@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { LoaderCircle, MoreHorizontal, Pencil, Share2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -87,23 +87,25 @@ export function NotebookMenu({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Notebook-Menü"
-            onClick={(event) => event.preventDefault()}
-          >
-            <MoreHorizontal className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Notebook-Menü"
+              onClick={(event) => event.preventDefault()}
+            >
+              <MoreHorizontal className="size-4" />
+            </Button>
+          }
+        />
         <DropdownMenuContent align={align} onClick={(event) => event.stopPropagation()}>
-          <DropdownMenuItem onSelect={() => setShareOpen(true)}>
+          <DropdownMenuItem onClick={() => setShareOpen(true)}>
             <Share2 className="size-4" />
             Teilen
           </DropdownMenuItem>
           <DropdownMenuItem
-            onSelect={() => {
+            onClick={() => {
               setNextTitle(title);
               setRenameOpen(true);
             }}
@@ -114,7 +116,7 @@ export function NotebookMenu({
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="text-destructive focus:text-destructive"
-            onSelect={() => setDeleteOpen(true)}
+            onClick={() => setDeleteOpen(true)}
           >
             <Trash2 className="size-4" />
             Löschen

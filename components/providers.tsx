@@ -9,7 +9,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <ModelSettingsProvider>
-        <TooltipProvider delayDuration={250}>{children}</TooltipProvider>
+        <TooltipProvider delay={250}>{children}</TooltipProvider>
       </ModelSettingsProvider>
       <Toaster
         position="bottom-right"

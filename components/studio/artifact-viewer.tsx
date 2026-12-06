@@ -1,15 +1,7 @@
-﻿"use client";
+"use client";
 
-import {
-  AudioLines,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Pause,
-  Play,
-  RotateCcw,
-} from "lucide-react";
-import { useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Download, LoaderCircle, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
@@ -17,7 +9,7 @@ import type { ZodType } from "zod";
 import type { WorkspaceArtifact } from "@/components/notebooks/types";
 import { MindMapGraph } from "@/components/studio/mind-map-graph";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -37,7 +29,7 @@ import {
 } from "@/lib/artifacts";
 import { mindMapDataSchema } from "@/lib/mindmap-schema";
 import { cn } from "@/lib/utils";
-import { exportVideoToMp4 } from "@/lib/video-export";
+import { renderVideoToMp4 } from "@/lib/video-export";
 
 export function ArtifactViewer({
   artifact,
@@ -104,7 +96,12 @@ function ArtifactContent({ artifact, kind }: { artifact: WorkspaceArtifact; kind
     return (
       <div className="flex flex-col gap-4">
         <div className="rounded-xl border border-border bg-card p-3">
-          <audio controls src={`/api/studio/${artifact.id}/media`} className="w-full">
+          <audio
+            controls
+            preload="auto"
+            src={`/api/studio/${artifact.id}/media`}
+            className="w-full"
+          >
             <track kind="captions" />
           </audio>
         </div>
@@ -130,6 +127,15 @@ function ArtifactContent({ artifact, kind }: { artifact: WorkspaceArtifact; kind
   }
 
   if (kind === "VIDEO_OVERVIEW") {
+    if (artifact.mimeType?.startsWith("video/")) {
+      return (
+        <GeneratedVideo
+          artifactId={artifact.id}
+          title={artifact.title}
+          mimeType={artifact.mimeType}
+        />
+      );
+    }
     const video = parseData(videoOverviewSchema, artifact.data);
     if (!video.success) {
       return <InvalidData />;
@@ -140,6 +146,7 @@ function ArtifactContent({ artifact, kind }: { artifact: WorkspaceArtifact; kind
         title={video.data.title}
         slides={video.data.slides}
         mediaUrl={`/api/studio/${artifact.id}/media`}
+        fallbackReason={readVideoFallback(artifact.data)}
       />
     );
   }
@@ -196,6 +203,30 @@ function parseData<T>(schema: ZodType<T>, raw: string | null) {
   } catch {
     return { success: false as const };
   }
+}
+
+function readVideoFallback(raw: string | null): string | null {
+  if (!raw) {
+    return null;
+  }
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (
+      value &&
+      typeof value === "object" &&
+      "videoFallback" in value &&
+      value.videoFallback === true
+    ) {
+      const reason =
+        "videoFallbackReason" in value && typeof value.videoFallbackReason === "string"
+          ? value.videoFallbackReason
+          : null;
+      return reason ?? "Das KI-Video-Modell war nicht verfügbar.";
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 function InvalidData() {
@@ -263,127 +294,200 @@ function SlideViewer({
   );
 }
 
+function GeneratedVideo({
+  artifactId,
+  title,
+  mimeType,
+}: {
+  artifactId: string;
+  title: string;
+  mimeType: string;
+}) {
+  const source = `/api/studio/${artifactId}/media`;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex justify-center rounded-2xl border border-border bg-black/90 p-2">
+        <video controls playsInline preload="metadata" className="max-h-[68dvh] w-auto rounded-xl">
+          <source src={source} type={mimeType} />
+          <track kind="captions" />
+        </video>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] text-muted-foreground">{title} · KI-generiertes Video</p>
+        <a
+          href={source}
+          download
+          className={buttonVariants({ size: "sm", variant: "outline", className: "gap-1.5" })}
+        >
+          <Download className="size-3.5" />
+          Video herunterladen
+        </a>
+      </div>
+    </div>
+  );
+}
+
 function VideoViewer({
   artifactId,
   title,
   slides,
   mediaUrl,
+  fallbackReason,
 }: {
   artifactId: string;
   title: string;
   slides: Array<{ title: string; bullets: string[] }>;
   mediaUrl: string;
+  fallbackReason: string | null;
 }) {
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [index, setIndex] = useState(0);
+  const renderTokenRef = useRef(0);
+  const objectUrlRef = useRef<string | null>(null);
+  const startedRef = useRef(false);
+  const mountedRef = useRef(true);
+  const [renderedUrl, setRenderedUrl] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
-  const slide = slides[index];
+  const [renderError, setRenderError] = useState(false);
 
-  async function downloadMp4() {
+  async function createVideo() {
+    const token = renderTokenRef.current + 1;
+    renderTokenRef.current = token;
     setExporting(true);
     setExportProgress(0);
+    setRenderError(false);
     try {
-      await exportVideoToMp4({
+      const blob = await renderVideoToMp4({
         slides,
         audioUrl: mediaUrl,
         title,
-        onProgress: setExportProgress,
+        onProgress: (progress) => {
+          if (renderTokenRef.current === token) {
+            setExportProgress(progress);
+          }
+        },
       });
-      toast.success("MP4-Video wurde heruntergeladen.");
+      if (!mountedRef.current || renderTokenRef.current !== token) {
+        return;
+      }
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+      }
+      const url = URL.createObjectURL(blob);
+      objectUrlRef.current = url;
+      setRenderedUrl(url);
+      toast.success("Das MP4-Video ist fertig.");
     } catch (error) {
+      if (!mountedRef.current || renderTokenRef.current !== token) {
+        return;
+      }
+      setRenderError(true);
       toast.error(
-        error instanceof Error ? error.message : "Das Video konnte nicht exportiert werden.",
+        error instanceof Error ? error.message : "Das Video konnte nicht erzeugt werden.",
       );
     } finally {
-      setExporting(false);
-      setExportProgress(0);
+      if (mountedRef.current && renderTokenRef.current === token) {
+        setExporting(false);
+        setExportProgress(0);
+      }
     }
   }
 
-  function toggle() {
-    const audio = audioRef.current;
-    if (!audio) {
-      return;
+  useEffect(() => {
+    mountedRef.current = true;
+    if (!startedRef.current) {
+      startedRef.current = true;
+      void createVideo();
     }
-    if (playing) {
-      audio.pause();
-      setPlaying(false);
-    } else {
-      void audio.play();
-      setPlaying(true);
-    }
-  }
-
-  function updateSlide() {
-    const audio = audioRef.current;
-    if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) {
-      return;
-    }
-    const ratio = audio.currentTime / audio.duration;
-    setIndex(Math.min(slides.length - 1, Math.floor(ratio * slides.length)));
-  }
-
-  if (!slide) {
-    return <InvalidData />;
-  }
+    return () => {
+      mountedRef.current = false;
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
+    };
+  }, []);
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative flex aspect-[16/9] flex-col justify-center rounded-2xl border border-border bg-gradient-to-br from-primary/10 via-card to-secondary p-8 sm:p-14">
-        <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.15em] text-muted-foreground">
-          {title}
+      {fallbackReason ? (
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/8 px-3 py-2 text-[11px] leading-relaxed text-amber-700 dark:text-amber-300">
+          {fallbackReason} Das fertige Video wird direkt abgespielt.
         </p>
-        <h2 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">{slide.title}</h2>
-        <ul className="mt-5 flex flex-col gap-2">
-          {slide.bullets.map((bullet) => (
-            <li key={bullet} className="flex gap-2 text-sm leading-relaxed text-muted-foreground">
-              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
-              {bullet}
-            </li>
-          ))}
-        </ul>
-        <Button
-          size="icon"
-          className="absolute bottom-4 left-4 rounded-full"
-          onClick={toggle}
-          aria-label={playing ? "Video pausieren" : "Video abspielen"}
-        >
-          {playing ? <Pause className="size-4" /> : <Play className="size-4 translate-x-0.5" />}
-        </Button>
-        <span className="absolute bottom-5 right-4 rounded-full bg-background/70 px-2 py-1 text-[10px] text-muted-foreground">
-          {index + 1} / {slides.length}
-        </span>
-      </div>
-      <audio
-        ref={audioRef}
-        src={mediaUrl}
-        onTimeUpdate={updateSlide}
-        onEnded={() => setPlaying(false)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        className="hidden"
-      >
-        <track kind="captions" />
-      </audio>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-          <AudioLines className="size-3.5" />
-          Kurzvideo mit gesprochener Erzählung · {artifactId.slice(0, 6)}
+      ) : null}
+      {renderedUrl ? (
+        <div className="flex justify-center rounded-2xl border border-border bg-black/90 p-2">
+          <video
+            controls
+            playsInline
+            autoPlay
+            preload="metadata"
+            src={renderedUrl}
+            className="max-h-[68dvh] w-auto rounded-xl"
+          >
+            <track kind="captions" />
+          </video>
         </div>
-        <Button
-          size="sm"
-          variant="outline"
-          className="gap-1.5"
-          onClick={() => void downloadMp4()}
-          disabled={exporting}
-        >
-          <Download className="size-3.5" />
-          {exporting
-            ? `MP4 wird erstellt … ${Math.round(exportProgress * 100)} %`
-            : "Als MP4 herunterladen"}
-        </Button>
+      ) : (
+        <div className="mx-auto flex min-h-[420px] w-full max-w-md flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-gradient-to-br from-primary/10 via-card to-secondary p-8 text-center">
+          {renderError ? (
+            <>
+              <p className="text-sm font-medium">Das Video konnte nicht erzeugt werden.</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Bitte versuche es erneut. Die Folien werden nur intern für das Video verwendet.
+              </p>
+            </>
+          ) : (
+            <>
+              <LoaderCircle className="size-7 animate-spin text-primary" />
+              <p className="text-sm font-medium">Video wird erzeugt</p>
+              <p className="text-xs text-muted-foreground">
+                {Math.round(exportProgress * 100)} % · {title}
+              </p>
+              <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary transition-[width]"
+                  style={{ width: `${Math.max(2, exportProgress * 100)}%` }}
+                />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] text-muted-foreground">
+          {renderedUrl
+            ? "MP4-Video fertig"
+            : renderError
+              ? "Video-Export fehlgeschlagen"
+              : "Video wird im Browser gerendert"}
+        </p>
+        {renderedUrl ? (
+          <a
+            href={renderedUrl}
+            download={`nuvora-${artifactId}.mp4`}
+            className={buttonVariants({
+              size: "sm",
+              variant: "outline",
+              className: "gap-1.5",
+            })}
+          >
+            <Download className="size-3.5" />
+            MP4 herunterladen
+          </a>
+        ) : renderError ? (
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-1.5"
+            onClick={() => void createVideo()}
+          >
+            Erneut versuchen
+          </Button>
+        ) : (
+          <span className="text-[11px] text-muted-foreground">
+            {exporting ? `${Math.round(exportProgress * 100)} %` : ""}
+          </span>
+        )}
       </div>
     </div>
   );

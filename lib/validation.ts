@@ -119,6 +119,21 @@ export const artifactGenerateSchema = z
     options: artifactOptionsSchema.default({ focus: "", length: "standard" }),
     model: z.string().max(120).optional(),
     speechModel: z.string().max(120).optional(),
+    videoModel: z.string().max(120).optional(),
+    hostVoice: z.enum(["nova", "onyx", "alloy", "echo", "fable", "shimmer"]).optional(),
+    expertVoice: z.enum(["nova", "onyx", "alloy", "echo", "fable", "shimmer"]).optional(),
+  })
+  .refine((value) => value.sourceIds.length + value.noteIds.length > 0, {
+    message: "Wähle mindestens eine Quelle oder Notiz aus.",
+  });
+
+export const artifactSuggestionsSchema = z
+  .object({
+    notebookId: idSchema,
+    kind: artifactKindSchema,
+    sourceIds: z.array(idSchema).max(200).default([]),
+    noteIds: z.array(idSchema).max(200).default([]),
+    model: z.string().max(120).optional(),
   })
   .refine((value) => value.sourceIds.length + value.noteIds.length > 0, {
     message: "Wähle mindestens eine Quelle oder Notiz aus.",

@@ -4,6 +4,7 @@ import { FileText, Globe2, LoaderCircle, Mic, Plus, Upload, Video } from "lucide
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { ModelPicker } from "@/components/model-picker";
 import { useModelSettings } from "@/components/model-settings-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,9 +27,9 @@ export function AddSourceDialog({
   trigger,
 }: {
   notebookId: string;
-  trigger?: React.ReactNode;
+  trigger?: React.ReactElement;
 }) {
-  const { settings: modelSettings } = useModelSettings();
+  const { settings: modelSettings, setModel } = useModelSettings();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("file");
   const [file, setFile] = useState<File | null>(null);
@@ -116,14 +117,16 @@ export function AddSourceDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? (
-          <Button size="sm" variant="outline" className="gap-1.5">
-            <Plus className="size-3.5" />
-            Quelle
-          </Button>
-        )}
-      </DialogTrigger>
+      <DialogTrigger
+        render={
+          trigger ?? (
+            <Button size="sm" variant="outline" className="gap-1.5">
+              <Plus className="size-3.5" />
+              Quelle
+            </Button>
+          )
+        }
+      />
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Quelle hinzufügen</DialogTitle>
@@ -247,6 +250,12 @@ export function AddSourceDialog({
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Es wird das verfügbare Transkript verwendet. Manche Videos stellen keines bereit.
               </p>
+              <ModelPicker
+                task="youtube"
+                value={modelSettings.youtube}
+                onChange={(value) => setModel("youtube", value)}
+                label="YouTube-Modell"
+              />
             </TabsContent>
 
             <TabsContent value="audio" className="mt-4 flex flex-col gap-3">
@@ -260,6 +269,12 @@ export function AddSourceDialog({
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Audio wird transkribiert und anschließend wie eine Textquelle durchsuchbar.
               </p>
+              <ModelPicker
+                task="transcription"
+                value={modelSettings.transcription}
+                onChange={(value) => setModel("transcription", value)}
+                label="Transkriptionsmodell"
+              />
             </TabsContent>
           </Tabs>
 

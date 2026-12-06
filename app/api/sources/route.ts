@@ -1,5 +1,4 @@
-﻿import { randomUUID } from "node:crypto";
-import { put } from "@vercel/blob";
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { type SessionUser, touchSession } from "@/lib/auth/session";
@@ -7,6 +6,7 @@ import { MAX_UPLOAD_BYTES } from "@/lib/constants";
 import { getUserDb } from "@/lib/db";
 import { ingestSource } from "@/lib/ingestion/pipeline";
 import { resolveModel } from "@/lib/models";
+import { putStorageObject } from "@/lib/storage";
 import { getErrorMessage, slugify, truncate } from "@/lib/utils";
 import {
   firstZodError,
@@ -176,14 +176,10 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       const buffer = new Uint8Array(await file.arrayBuffer());
-      const blob = await put(
+      const storageKey = await putStorageObject(
         `sources/${user.id}/${notebookId}/${randomUUID()}-${safeFilename(file.name)}.${extension || "bin"}`,
         Buffer.from(buffer),
-        {
-          access: "private",
-          addRandomSuffix: true,
-          contentType: file.type || "application/octet-stream",
-        },
+        file.type || "application/octet-stream",
       );
 
       const providedTitle = formData.get("title");
@@ -198,7 +194,7 @@ export async function POST(request: Request): Promise<Response> {
           kind,
           status: "PENDING",
           title,
-          blobUrl: blob.url,
+          storageKey,
           fileName: file.name,
           mimeType: file.type || null,
           fileSize: file.size,

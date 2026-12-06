@@ -121,12 +121,12 @@ function downloadBlob(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-export async function exportVideoToMp4(options: {
+export async function renderVideoToMp4(options: {
   slides: Slide[];
   audioUrl: string;
   title: string;
   onProgress?: (progress: number) => void;
-}): Promise<void> {
+}): Promise<Blob> {
   if (typeof VideoEncoder === "undefined" || typeof AudioEncoder === "undefined") {
     throw new Error("Dein Browser unterstützt den Videoexport nicht.");
   }
@@ -278,6 +278,15 @@ export async function exportVideoToMp4(options: {
     throw new Error("Das Video konnte nicht zusammengesetzt werden.");
   }
 
-  const blob = new Blob([buffer], { type: "video/mp4" });
+  return new Blob([buffer], { type: "video/mp4" });
+}
+
+export async function exportVideoToMp4(options: {
+  slides: Slide[];
+  audioUrl: string;
+  title: string;
+  onProgress?: (progress: number) => void;
+}): Promise<void> {
+  const blob = await renderVideoToMp4(options);
   downloadBlob(blob, `${slugify(options.title) || "nuvora-video"}.mp4`);
 }

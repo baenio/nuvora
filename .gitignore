@@ -15,3 +15,7 @@ Thumbs.db
 .vscode/
 .idea/
 zenstack/migrations/dev.db*
+.neon
+.env.neon
+.kilo/
+.env.newstorage

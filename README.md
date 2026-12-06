@@ -7,9 +7,9 @@ Nuvora is a source-grounded AI research workspace. Bring documents, web pages, v
 
 ## What it does
 
-- **Start instantly.** No login screen. Visiting the app creates an anonymous workspace with a signed httpOnly session and a sample notebook.
+- **Start instantly.** No login screen. Visiting the app creates an anonymous workspace with a signed httpOnly session; the empty state creates your first notebook when you want one.
 - **Collect sources.** Upload PDF, DOCX, TXT and Markdown files, paste text, add websites, YouTube videos and audio.
-- **Process everything.** Files are stored privately in Vercel Blob, extracted, chunked, embedded and indexed by the same ingestion pipeline used for manual sources.
+- **Process everything.** Files are stored privately in Neon Object Storage, extracted, chunked, embedded and indexed by the same ingestion pipeline used for manual sources.
 - **Chat with citations.** Streaming answers are grounded in the selected sources, with inline citation chips that open the exact passage.
 - **Keep notes close.** Create, pin, edit and select notes below the source list. Notes feed Studio generation.
 - **Create with Studio.** A single creation menu produces:
@@ -21,26 +21,27 @@ Nuvora is a source-grounded AI research workspace. Bring documents, web pages, v
   - Karten
   - Quiz
   - Infografik
-- **Configure before generating.** Each Studio type opens a focused setup dialog for topic, format, length, counts and difficulty.
-- **Download real short videos.** Kurzvideo exports a vertical 1080×1920 MP4 (H.264/AAC) with narration and animated slides, ready for Shorts, TikTok or Reels.
-- **Choose models.** A header dialog switches chat, Studio, speech, YouTube and transcription models. Free/cheap defaults are used; changes reset on refresh.
+- **Configure before generating.** Each Studio type opens a focused setup dialog with three source-based topic suggestions plus format, length, counts and difficulty.
+- **Make real short videos.** Kurzvideo uses a selectable Gateway video model (Grok, Veo, Seedance, Wan or Kling) for a vertical 9:16 AI clip. If the Gateway video balance is below the required $10, Nuvora falls back to a vertical 1080×1920 MP4 (H.264/AAC) rendered behind a progress screen, then plays the finished video directly.
+- **Hear two speakers.** Audio-Dialog uses separate moderation and expert voices via OpenAI TTS. Speaker labels stay in the transcript and are never read aloud.
+- **Choose models where you use them.** Chat has a model picker in its composer; each Studio tool exposes its generation model (plus video and fallback speech where relevant); source dialogs expose YouTube and transcription models. Free/cheap defaults are used; changes reset on refresh.
 - **See progress.** Artifacts appear immediately with a generating state and open in dedicated viewers once ready.
 - **Share and copy.** Publish a read-only notebook link, or copy a shared notebook into your own account.
 - **Work anywhere.** Responsive layout, dark mode and a floating account-free header.
 
 ## Stack
 
-| Layer      | Tooling                                                    |
-| ---------- | ---------------------------------------------------------- |
-| Framework  | Next.js App Router, React, TypeScript strict               |
-| UI         | Tailwind CSS, shadcn/ui primitives, Radix UI, lucide-react |
-| Database   | Neon Postgres                                              |
-| Data layer | ZenStack v3 schema, access policies and CRUD API           |
-| AI         | Vercel AI SDK and Vercel AI Gateway                        |
-| Storage    | Vercel Blob (private)                                      |
-| Validation | Zod on every route and server action                       |
-| Quality    | Biome, Vitest, GitHub Actions                              |
-| Hosting    | Vercel                                                     |
+| Layer      | Tooling                                                   |
+| ---------- | --------------------------------------------------------- |
+| Framework  | Next.js App Router, React, TypeScript strict              |
+| UI         | Tailwind CSS, shadcn/ui primitives, Base UI, lucide-react |
+| Database   | Neon Postgres                                             |
+| Data layer | ZenStack v3 schema, access policies and CRUD API          |
+| AI         | Vercel AI SDK and Vercel AI Gateway                       |
+| Storage    | Neon Object Storage (private, S3-compatible)              |
+| Validation | Zod on every route and server action                      |
+| Quality    | Biome, Vitest, GitHub Actions                             |
+| Hosting    | Vercel                                                    |
 
 ## Architecture
 
@@ -59,7 +60,7 @@ lib/
   auth/                     sessions and anonymous bootstrap
   ai/                       Gateway routing, prompts, artifacts, retrieval
   ingestion/                extraction and ingestion pipeline
-  sample-workspace.ts       seeded food/drink sample notebook
+  storage.ts                Neon Object Storage client
 zenstack/
   schema.zmodel             models, validation and access policies
   migrations/               committed migrations
@@ -77,7 +78,7 @@ tests/                      Vitest unit tests
 
 ### AI routing
 
-Chat defaults to the free `nvidia/nemotron-3.5-lightning-free`. Studio artifacts use `google/gemini-2.5-flash`, YouTube transcription uses Gemini video understanding, speech uses the free `fish-audio/s3-pro-free` with OpenAI TTS as fallback, and audio transcription uses Whisper. Embeddings use `alibaba/qwen3-embedding-0.6b` with a deterministic local fallback. Models can be switched per session from the header dialog; selections are not persisted.
+Chat defaults to the free `nvidia/nemotron-3.5-lightning-free`. Studio artifacts use `google/gemini-2.5-flash`, YouTube transcription uses Gemini video understanding, audio transcription uses Whisper, and short videos default to the cheap `spacexai/grok-imagine-video-1.5-lite` with Veo, Seedance, Wan and Kling alternatives. Audio-Dialog uses `openai/tts-1` with separate `nova` and `onyx` voices; video fallback speech uses the selectable Fish/OpenAI/Gemini speech model. Embeddings use `alibaba/qwen3-embedding-0.6b` with a deterministic local fallback. Models can be switched per session in the relevant composer, Studio dialog or source dialog; selections are not persisted. Gateway video generation requires at least $10 in AI Gateway credit; below that threshold the Studio renders its MP4 fallback.
 
 Authentication on Vercel uses the automatically injected project OIDC token. There is no secondary AI provider and no Gateway key is stored in the browser.
 
@@ -118,14 +119,17 @@ vercel env pull .env.local
 
 Alternatively set `AI_GATEWAY_API_KEY`.
 
-### 4. Vercel Blob
+### 4. Neon Object Storage
 
-Create a private Blob store and connect it to the project, then pull the environment:
+Link the Neon project, create the private `nuvora` bucket, and pull the S3 credentials:
 
 ```bash
-vercel blob create-store nuvora-blob --access private
-vercel env pull .env.local
+neon link --project-id <project-id>
+neon bucket create nuvora
+neon env pull -s object-storage
 ```
+
+Add `NEON_STORAGE_BUCKET=nuvora` alongside the pulled `AWS_*` variables.
 
 ### 5. Database and run
 
@@ -135,13 +139,13 @@ npm run db:deploy
 npm run dev
 ```
 
-Open `http://localhost:3000`. The first visit creates the anonymous workspace and its sample notebook.
+Open `http://localhost:3000`. The first visit creates an empty anonymous workspace and shows the first-notebook empty state.
 
 ## Deploying
 
 1. Push the repository to GitHub.
 2. Import it in Vercel or run `vercel link` and `vercel --prod`.
-3. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `SESSION_SECRET` and `BLOB_READ_WRITE_TOKEN` for Production, Preview and Development.
+3. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `SESSION_SECRET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION` and `NEON_STORAGE_BUCKET` for Production, Preview and Development.
 4. Apply migrations:
 
    ```bash
@@ -176,8 +180,8 @@ The custom production domain is `https://nuvora.baen.io`.
 ## Operational notes
 
 - **Uploads:** 4 MB per file, enforced in the UI and API.
-- **Private media:** uploads and generated MP3s are served through authenticated routes.
+- **Private media:** uploads and generated audio/video are served from Neon Object Storage through authenticated routes.
 - **YouTube:** full transcription through Gemini video understanding, with caption and description fallbacks when the Gateway cannot process the video.
 - **Audio limits:** the free Gateway TTS tier allows five speech requests per minute.
-- **Sample workspace:** every new anonymous account receives a notebook with a PDF, pasted text, website, YouTube video and audio source.
+- **No default notebook:** new accounts start empty, and only the empty state offers notebook creation.
 - **Database cleanup:** inactive anonymous accounts can be removed with a scheduled retention job.

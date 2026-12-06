@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { Logo } from "@/components/shell/logo";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
@@ -17,9 +17,9 @@ export default function NotFound() {
           Vielleicht wurde das Notebook gelöscht oder der Freigabelink ist nicht mehr gültig.
         </p>
       </div>
-      <Button asChild>
-        <Link href="/notebooks">Zu deinen Notebooks</Link>
-      </Button>
+      <Link href="/notebooks" className={buttonVariants()}>
+        Zu deinen Notebooks
+      </Link>
     </main>
   );
 }

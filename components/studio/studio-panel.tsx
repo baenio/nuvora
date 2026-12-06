@@ -1,10 +1,9 @@
-﻿"use client";
+"use client";
 
 import {
   AlertCircle,
   AudioLines,
   BarChart3,
-  ChevronRight,
   FileText,
   Layers,
   ListChecks,
@@ -20,9 +19,11 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { deleteStudioOutput } from "@/app/actions/notebooks";
+import { ModelPicker } from "@/components/model-picker";
 import { useModelSettings } from "@/components/model-settings-provider";
 import type { WorkspaceArtifact } from "@/components/notebooks/types";
 import { ArtifactViewer } from "@/components/studio/artifact-viewer";
@@ -45,7 +46,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   ARTIFACT_DESCRIPTIONS,
   ARTIFACT_KINDS,
@@ -53,8 +62,13 @@ import {
   type ArtifactKind,
   type ArtifactOptions,
 } from "@/lib/artifacts";
+import { DEFAULT_SPEECH_VOICES, SPEECH_VOICES, type SpeechVoice } from "@/lib/models";
 import { cn, relativeTime } from "@/lib/utils";
 import type { StudioKind } from "@/zenstack/models";
+
+const suggestionsResponseSchema = z.object({
+  suggestions: z.array(z.string().trim().min(1).max(160)).length(3),
+});
 
 const ICONS: Record<ArtifactKind, LucideIcon> = {
   AUDIO_OVERVIEW: AudioLines,
@@ -126,12 +140,16 @@ export function StudioPanel({
   selectedNoteIds: string[];
 }) {
   const router = useRouter();
-  const { settings: modelSettings } = useModelSettings();
+  const { settings: modelSettings, setModel } = useModelSettings();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [configKind, setConfigKind] = useState<ArtifactKind | null>(null);
   const [options, setOptions] = useState<ArtifactOptions>(DEFAULT_OPTIONS);
+  const [hostVoice, setHostVoice] = useState<SpeechVoice>(DEFAULT_SPEECH_VOICES.host);
+  const [expertVoice, setExpertVoice] = useState<SpeechVoice>(DEFAULT_SPEECH_VOICES.expert);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [optimistic, setOptimistic] = useState<WorkspaceArtifact[]>([]);
   const [viewer, setViewer] = useState<{
@@ -160,6 +178,53 @@ export function StudioPanel({
         ARTIFACT_LABELS[kind].toLowerCase().includes(normalizedQuery)
       );
     });
+
+  const selectionKey = `${selectedSourceIds.join(",")}|${selectedNoteIds.join(",")}`;
+
+  useEffect(() => {
+    if (!configKind || selectionCount === 0) {
+      setSuggestions([]);
+      setSuggestionsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setSuggestions([]);
+    setSuggestionsLoading(true);
+
+    void (async () => {
+      try {
+        const response = await fetch("/api/studio/suggestions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            notebookId,
+            kind: configKind,
+            sourceIds: selectedSourceIds,
+            noteIds: selectedNoteIds,
+            model: modelSettings.studio,
+          }),
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          return;
+        }
+        const payload: unknown = await response.json();
+        const parsed = suggestionsResponseSchema.safeParse(payload);
+        if (!controller.signal.aborted && parsed.success) {
+          setSuggestions(parsed.data.suggestions);
+        }
+      } catch {
+        // Suggestions are optional.
+      } finally {
+        if (!controller.signal.aborted) {
+          setSuggestionsLoading(false);
+        }
+      }
+    })();
+
+    return () => controller.abort();
+  }, [configKind, modelSettings.studio, notebookId, selectionCount, selectionKey]);
 
   function openConfig(kind: ArtifactKind) {
     const fields = FIELDS[kind];
@@ -195,6 +260,9 @@ export function StudioPanel({
           options,
           model: modelSettings.studio,
           speechModel: modelSettings.speech,
+          videoModel: modelSettings.video,
+          hostVoice,
+          expertVoice,
         }),
       });
       const payload: unknown = await response.json().catch(() => null);
@@ -272,31 +340,36 @@ export function StudioPanel({
           <h2 className="text-sm font-semibold">Studio</h2>
         </div>
         <div className="flex items-center gap-0.5">
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Studio durchsuchen"
-            title="Studio durchsuchen"
-            onClick={() => {
-              setSearchOpen((open) => !open);
-              if (searchOpen) {
-                setQuery("");
-              }
-            }}
-          >
-            <Search className="size-4" />
-          </Button>
+          {allArtifacts.length > 0 ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="Studio durchsuchen"
+                    onClick={() => {
+                      setSearchOpen((open) => !open);
+                      if (searchOpen) {
+                        setQuery("");
+                      }
+                    }}
+                  >
+                    <Search className="size-4" />
+                  </Button>
+                }
+              />
+              <TooltipContent>Studio durchsuchen</TooltipContent>
+            </Tooltip>
+          ) : null}
           <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label="Ausgabe erstellen"
-                title="Ausgabe erstellen"
-              >
-                <Plus className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
+            <DropdownMenuTrigger
+              render={
+                <Button size="icon-sm" variant="ghost" aria-label="Ausgabe erstellen">
+                  <Plus className="size-4" />
+                </Button>
+              }
+            />
             <DropdownMenuContent align="end" className="w-60">
               <DropdownMenuLabel>Was möchtest du erstellen?</DropdownMenuLabel>
               <DropdownMenuSeparator />
@@ -305,7 +378,7 @@ export function StudioPanel({
                 return (
                   <DropdownMenuItem
                     key={kind}
-                    onSelect={() => openConfig(kind)}
+                    onClick={() => openConfig(kind)}
                     className="gap-2.5 py-2"
                   >
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/8 text-primary">
@@ -325,7 +398,7 @@ export function StudioPanel({
         </div>
       </header>
 
-      {searchOpen ? (
+      {searchOpen && allArtifacts.length > 0 ? (
         <div className="absolute left-3 right-3 top-12 z-20">
           <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-1.5 shadow-xl">
             <Search className="size-3.5 shrink-0 text-muted-foreground" />
@@ -411,8 +484,6 @@ export function StudioPanel({
                     </span>
                     {artifact.status === "ERROR" ? (
                       <AlertCircle className="size-3.5 shrink-0 text-destructive" />
-                    ) : ready ? (
-                      <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
                     ) : null}
                   </button>
                   <Button
@@ -461,7 +532,128 @@ export function StudioPanel({
                 className="min-h-20"
                 maxLength={500}
               />
+              {suggestionsLoading || suggestions.length > 0 ? (
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    Vorschläge aus deinen Quellen
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {suggestionsLoading
+                      ? [0, 1, 2].map((index) => (
+                          <span
+                            key={index}
+                            className="h-7 w-36 animate-pulse rounded-full bg-muted"
+                          />
+                        ))
+                      : suggestions.map((suggestion) => (
+                          <button
+                            key={suggestion}
+                            type="button"
+                            onClick={() =>
+                              setOptions((previous) => ({ ...previous, focus: suggestion }))
+                            }
+                            className={cn(
+                              "rounded-full border px-2.5 py-1 text-left text-[11px] transition-colors",
+                              options.focus === suggestion
+                                ? "border-primary/40 bg-primary/8 text-primary"
+                                : "border-border text-muted-foreground hover:bg-secondary hover:text-foreground",
+                            )}
+                          >
+                            {suggestion}
+                          </button>
+                        ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
+
+            <ModelPicker
+              task="studio"
+              value={modelSettings.studio}
+              onChange={(value) => setModel("studio", value)}
+              label="Studio-Modell"
+            />
+
+            {configKind === "AUDIO_OVERVIEW" ? (
+              <div className="grid gap-2 rounded-xl border border-border/70 bg-muted/30 p-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium">Stimme Moderation</span>
+                  <Select
+                    value={hostVoice}
+                    onValueChange={(next) => {
+                      if (typeof next === "string") {
+                        setHostVoice(next as SpeechVoice);
+                      }
+                    }}
+                    items={SPEECH_VOICES.map((voice) => ({
+                      label: voice.label,
+                      value: voice.id,
+                    }))}
+                  >
+                    <SelectTrigger id="host-voice" aria-label="Stimme Moderation" className="h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent align="start">
+                      {SPEECH_VOICES.map((voice) => (
+                        <SelectItem key={voice.id} value={voice.id}>
+                          {voice.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium">Stimme Experte</span>
+                  <Select
+                    value={expertVoice}
+                    onValueChange={(next) => {
+                      if (typeof next === "string") {
+                        setExpertVoice(next as SpeechVoice);
+                      }
+                    }}
+                    items={SPEECH_VOICES.map((voice) => ({
+                      label: voice.label,
+                      value: voice.id,
+                    }))}
+                  >
+                    <SelectTrigger id="expert-voice" aria-label="Stimme Experte" className="h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent align="start">
+                      {SPEECH_VOICES.map((voice) => (
+                        <SelectItem key={voice.id} value={voice.id}>
+                          {voice.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <p className="text-[10px] leading-relaxed text-muted-foreground sm:col-span-2">
+                  Zwei Stimmen über OpenAI TTS. Sprecherrollen werden nicht vorgelesen.
+                </p>
+              </div>
+            ) : null}
+
+            {configKind === "VIDEO_OVERVIEW" ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <ModelPicker
+                  task="video"
+                  value={modelSettings.video}
+                  onChange={(value) => setModel("video", value)}
+                  label="Video-Modell"
+                />
+                <ModelPicker
+                  task="speech"
+                  value={modelSettings.speech}
+                  onChange={(value) => setModel("speech", value)}
+                  label="Sprachausgabe (Fallback)"
+                />
+                <p className="text-[10px] leading-relaxed text-muted-foreground sm:col-span-2">
+                  KI-Video über das AI Gateway. Bei zu geringem Guthaben wird der Film aus Folien
+                  und der gewählten Sprachausgabe gerendert.
+                </p>
+              </div>
+            ) : null}
 
             <OptionGroup
               label="Umfang"

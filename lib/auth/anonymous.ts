@@ -1,7 +1,6 @@
 import "server-only";
 
 import { getRawDb } from "@/lib/db";
-import { createSampleWorkspace } from "@/lib/sample-workspace";
 import { createSession, getCurrentUser, type SessionUser } from "./session";
 
 export async function ensureAnonymousWorkspace(): Promise<{
@@ -11,11 +10,6 @@ export async function ensureAnonymousWorkspace(): Promise<{
   const current = await getCurrentUser();
 
   if (current) {
-    const db = getRawDb();
-    const notebookCount = await db.notebook.count({ where: { ownerId: current.id } });
-    if (notebookCount === 0) {
-      await createSampleWorkspace(current);
-    }
     return { user: current, created: false };
   }
 
@@ -34,7 +28,6 @@ export async function ensureAnonymousWorkspace(): Promise<{
     createdAt: user.createdAt,
   };
 
-  await createSampleWorkspace(sessionUser);
   await createSession(user.id);
 
   return {

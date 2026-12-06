@@ -128,10 +128,10 @@ export const audioOverviewSchema = z.object({
     .array(
       z.object({
         speaker: z.enum(["host", "expert"]),
-        text: z.string().min(1).max(600),
+        text: z.string().min(1).max(1_500),
       }),
     )
-    .min(6)
+    .min(4)
     .max(22),
 });
 

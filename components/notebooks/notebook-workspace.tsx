@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   ArrowLeft,
@@ -15,7 +15,6 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { ChatPanel } from "@/components/chat/chat-panel";
-import { ModelSettingsDialog } from "@/components/model-settings-dialog";
 import { NewNotebookDialog } from "@/components/notebooks/new-notebook-dialog";
 import { NotebookMenu } from "@/components/notebooks/notebook-menu";
 import type { WorkspaceData, WorkspaceSource } from "@/components/notebooks/types";
@@ -24,7 +23,7 @@ import { SourceViewer } from "@/components/sources/source-viewer";
 import { SourcesPanel } from "@/components/sources/sources-panel";
 import { StudioPanel } from "@/components/studio/studio-panel";
 import { ThemeSwitcher } from "@/components/theme-switcher";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,6 +32,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ChatCitation } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +59,22 @@ const statusResponseSchema = z.object({
 
 type MobileTab = "sources" | "chat" | "studio";
 
+type ResizeDrag =
+  | {
+      kind: "column";
+      side: "left" | "right";
+      startX: number;
+      startLeft: number;
+      startRight: number;
+      width: number;
+    }
+  | {
+      kind: "rows";
+      startY: number;
+      startRatio: number;
+      height: number;
+    };
+
 export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
   const router = useRouter();
   const [sources, setSources] = useState<WorkspaceSource[]>(data.sources);
@@ -74,8 +90,18 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
   const [viewerSource, setViewerSource] = useState<WorkspaceSource | null>(null);
   const [viewerChunkId, setViewerChunkId] = useState<string | null>(null);
   const [newNotebookOpen, setNewNotebookOpen] = useState(false);
+  const [leftWidth, setLeftWidth] = useState(300);
+  const [rightWidth, setRightWidth] = useState(300);
+  const [sourceRatio, setSourceRatio] = useState(0.55);
+  const dragRef = useRef<ResizeDrag | null>(null);
   const knownIdsRef = useRef(new Set(data.sources.map((source) => source.id)));
   const knownNoteIdsRef = useRef(new Set(data.notes.map((note) => note.id)));
+
+  useEffect(() => {
+    const wide = window.innerWidth >= 1280;
+    setLeftWidth(wide ? 340 : 300);
+    setRightWidth(wide ? 340 : 300);
+  }, []);
 
   useEffect(() => {
     const newSourceIds = data.sources
@@ -225,48 +251,132 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
     }, 100);
   }
 
+  function columnDefaults() {
+    const wide = typeof window !== "undefined" && window.innerWidth >= 1280;
+    return { left: wide ? 340 : 300, right: wide ? 340 : 300 };
+  }
+
+  function startColumn(side: "left" | "right", event: React.PointerEvent<HTMLDivElement>) {
+    const container = event.currentTarget.parentElement;
+    if (!container) {
+      return;
+    }
+    event.preventDefault();
+    dragRef.current = {
+      kind: "column",
+      side,
+      startX: event.clientX,
+      startLeft: leftWidth,
+      startRight: rightWidth,
+      width: container.clientWidth,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveColumn(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (drag?.kind !== "column") {
+      return;
+    }
+    const delta = event.clientX - drag.startX;
+    const minSide = 220;
+    const minCenter = 360;
+    if (drag.side === "left") {
+      const max = Math.max(minSide, drag.width - drag.startRight - minCenter - 10);
+      setLeftWidth(Math.min(max, Math.max(minSide, drag.startLeft + delta)));
+    } else {
+      const max = Math.max(minSide, drag.width - drag.startLeft - minCenter - 10);
+      setRightWidth(Math.min(max, Math.max(minSide, drag.startRight - delta)));
+    }
+  }
+
+  function startRows(event: React.PointerEvent<HTMLDivElement>) {
+    const container = event.currentTarget.parentElement;
+    if (!container) {
+      return;
+    }
+    event.preventDefault();
+    dragRef.current = {
+      kind: "rows",
+      startY: event.clientY,
+      startRatio: sourceRatio,
+      height: container.clientHeight,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveRows(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (drag?.kind !== "rows") {
+      return;
+    }
+    const ratio = drag.startRatio + (event.clientY - drag.startY) / drag.height;
+    setSourceRatio(Math.min(0.8, Math.max(0.2, ratio)));
+  }
+
+  function endDrag(event: React.PointerEvent<HTMLDivElement>) {
+    dragRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  function resetColumn(side: "left" | "right") {
+    const next = columnDefaults();
+    if (side === "left") {
+      setLeftWidth(next.left);
+    } else {
+      setRightWidth(next.right);
+    }
+  }
+
   return (
     <main className="flex h-dvh flex-col overflow-hidden">
       <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/90 px-4 backdrop-blur sm:px-8">
         <div className="flex min-w-0 items-center gap-1">
-          <Button asChild variant="ghost" size="icon-sm" aria-label="Zurück zu den Notebooks">
-            <Link href="/notebooks">
-              <ArrowLeft className="size-4" />
-            </Link>
-          </Button>
+          <Link
+            href="/notebooks"
+            aria-label="Zurück zu den Notebooks"
+            className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+          >
+            <ArrowLeft className="size-4" />
+          </Link>
 
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-secondary"
-              >
-                <span className="max-w-[38vw] truncate text-sm font-semibold sm:max-w-[320px]">
-                  {data.notebook.title}
-                </span>
-                <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
-              </button>
-            </DropdownMenuTrigger>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  type="button"
+                  className="flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-secondary"
+                >
+                  <span className="max-w-[38vw] truncate text-sm font-semibold sm:max-w-[320px]">
+                    {data.notebook.title}
+                  </span>
+                  <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
+                </button>
+              }
+            />
             <DropdownMenuContent align="start" className="w-64">
               <DropdownMenuLabel>Notebook wechseln</DropdownMenuLabel>
               {data.notebooks.map((notebook) => (
-                <DropdownMenuItem key={notebook.id} asChild>
-                  <Link href={`/notebooks/${notebook.id}`} className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate">{notebook.title}</span>
-                    {notebook.id === data.notebook.id ? (
-                      <Check className="size-3.5 shrink-0 text-primary" />
-                    ) : null}
-                  </Link>
-                </DropdownMenuItem>
+                <DropdownMenuItem
+                  key={notebook.id}
+                  render={
+                    <Link href={`/notebooks/${notebook.id}`} className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate">{notebook.title}</span>
+                      {notebook.id === data.notebook.id ? (
+                        <Check className="size-3.5 shrink-0 text-primary" />
+                      ) : null}
+                    </Link>
+                  }
+                />
               ))}
-              <DropdownMenuItem onSelect={() => setNewNotebookOpen(true)}>
+              <DropdownMenuItem onClick={() => setNewNotebookOpen(true)}>
                 <Plus className="size-4" />
                 Neues Notebook
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/notebooks">Alle Notebooks</Link>
-              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/notebooks">Alle Notebooks</Link>} />
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -278,19 +388,28 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
             shareToken={data.notebook.shareToken}
             redirectAfterDelete
           />
-          <ModelSettingsDialog />
           <ThemeSwitcher />
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[300px_minmax(0,1fr)_300px] xl:grid-cols-[340px_minmax(0,1fr)_340px]">
+      <div
+        className="flex min-h-0 flex-1 flex-col lg:grid"
+        style={{
+          gridTemplateColumns: `${leftWidth}px 5px minmax(0,1fr) 5px ${rightWidth}px`,
+        }}
+      >
         <aside
           className={cn(
-            "min-h-0 min-w-0 border-r border-border/70 lg:flex",
+            "min-h-0 min-w-0 lg:flex",
             mobileTab === "sources" ? "flex flex-1" : "hidden",
           )}
         >
-          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1.25fr)_minmax(0,1fr)] divide-y divide-border/70">
+          <div
+            className="grid min-h-0 flex-1"
+            style={{
+              gridTemplateRows: `minmax(0, ${sourceRatio}fr) 5px minmax(0, ${1 - sourceRatio}fr)`,
+            }}
+          >
             <SourcesPanel
               notebookId={data.notebook.id}
               sources={sources}
@@ -306,6 +425,15 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
                 setSelectedIds(selected ? sources.map((source) => source.id) : [])
               }
               onOpenSource={(source) => openSource(source)}
+            />
+            <ResizeLine
+              orientation="horizontal"
+              onPointerDown={startRows}
+              onPointerMove={moveRows}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onDoubleClick={() => setSourceRatio(0.55)}
+              label="Quellen und Notizen"
             />
             <NotesPanel
               notebookId={data.notebook.id}
@@ -325,6 +453,16 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
           </div>
         </aside>
 
+        <ResizeLine
+          orientation="vertical"
+          onPointerDown={(event) => startColumn("left", event)}
+          onPointerMove={moveColumn}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onDoubleClick={() => resetColumn("left")}
+          label="Quellen und Chat"
+        />
+
         <div
           className={cn(
             "min-h-0 min-w-0 lg:flex lg:flex-1",
@@ -341,9 +479,19 @@ export function NotebookWorkspace({ data }: { data: WorkspaceData }) {
           />
         </div>
 
+        <ResizeLine
+          orientation="vertical"
+          onPointerDown={(event) => startColumn("right", event)}
+          onPointerMove={moveColumn}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onDoubleClick={() => resetColumn("right")}
+          label="Chat und Studio"
+        />
+
         <aside
           className={cn(
-            "min-h-0 min-w-0 border-l border-border/70 lg:flex",
+            "min-h-0 min-w-0 lg:flex",
             mobileTab === "studio" ? "flex flex-1" : "hidden",
           )}
         >
@@ -413,5 +561,61 @@ function MobileTabButton({
       {icon}
       {label}
     </button>
+  );
+}
+
+function ResizeLine({
+  orientation,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+  onDoubleClick,
+  label,
+}: {
+  orientation: "horizontal" | "vertical";
+  onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerUp: (event: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerCancel: (event: React.PointerEvent<HTMLDivElement>) => void;
+  onDoubleClick: () => void;
+  label: string;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          // biome-ignore lint/a11y/useSemanticElements: custom drag handle needs pointer events
+          <div
+            role="separator"
+            aria-orientation={orientation}
+            aria-label={`${label} anpassen`}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerCancel}
+            onDoubleClick={onDoubleClick}
+            className={cn(
+              "group relative shrink-0 touch-none select-none",
+              orientation === "vertical"
+                ? "hidden w-[5px] cursor-col-resize lg:block"
+                : "h-[5px] w-full cursor-row-resize",
+            )}
+          >
+            <span
+              className={cn(
+                "pointer-events-none absolute bg-border/70 transition-colors group-hover:bg-primary/60 group-active:bg-primary",
+                orientation === "vertical"
+                  ? "inset-y-0 left-1/2 w-px -translate-x-1/2"
+                  : "inset-x-0 top-1/2 h-px -translate-y-1/2",
+              )}
+            />
+          </div>
+        }
+      />
+      <TooltipContent side={orientation === "vertical" ? "right" : "bottom"}>
+        Ziehen zum Anpassen · Doppelklick zum Zurücksetzen
+      </TooltipContent>
+    </Tooltip>
   );
 }

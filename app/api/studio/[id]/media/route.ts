@@ -1,6 +1,6 @@
-import { get } from "@vercel/blob";
 import { touchSession } from "@/lib/auth/session";
 import { getUserDb } from "@/lib/db";
+import { getStorageObject } from "@/lib/storage";
 import { idParamSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -30,14 +30,17 @@ export async function GET(
     return new Response("Mediendatei nicht verfügbar.", { status: 404 });
   }
 
-  const blob = await get(artifact.mediaUrl, { access: "private" });
-  if (!blob) {
+  let body: Buffer;
+  try {
+    body = Buffer.from(await getStorageObject(artifact.mediaUrl));
+  } catch {
     return new Response("Mediendatei nicht gefunden.", { status: 404 });
   }
 
-  return new Response(blob.stream, {
+  return new Response(new Uint8Array(body), {
     headers: {
       "Content-Type": artifact.mimeType ?? "audio/mpeg",
+      "Content-Length": String(body.length),
       "Cache-Control": "private, max-age=3600",
     },
   });

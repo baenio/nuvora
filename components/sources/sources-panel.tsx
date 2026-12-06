@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   AlertCircle,
@@ -43,6 +43,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 function sourceIcon(kind: string) {
   const className = "size-3.5";
@@ -150,29 +151,32 @@ export function SourcesPanel({
           <h2 className="text-sm font-semibold">Quellen</h2>
         </div>
         <div className="flex items-center gap-0.5">
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Quellen durchsuchen"
-            title="Quellen durchsuchen"
-            onClick={() => {
-              setSearchOpen((open) => !open);
-              if (searchOpen) {
-                setQuery("");
-              }
-            }}
-          >
-            <Search className="size-4" />
-          </Button>
+          {sources.length > 0 ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="Quellen durchsuchen"
+                    onClick={() => {
+                      setSearchOpen((open) => !open);
+                      if (searchOpen) {
+                        setQuery("");
+                      }
+                    }}
+                  >
+                    <Search className="size-4" />
+                  </Button>
+                }
+              />
+              <TooltipContent>Quellen durchsuchen</TooltipContent>
+            </Tooltip>
+          ) : null}
           <AddSourceDialog
             notebookId={notebookId}
             trigger={
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label="Quelle hinzufügen"
-                title="Quelle hinzufügen"
-              >
+              <Button size="icon-sm" variant="ghost" aria-label="Quelle hinzufügen">
                 <Plus className="size-4" />
               </Button>
             }
@@ -180,7 +184,7 @@ export function SourcesPanel({
         </div>
       </header>
 
-      {searchOpen ? (
+      {searchOpen && sources.length > 0 ? (
         <div className="absolute left-3 right-3 top-12 z-20">
           <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-1.5 shadow-xl">
             <Search className="size-3.5 shrink-0 text-muted-foreground" />
@@ -266,7 +270,16 @@ export function SourcesPanel({
                     aria-label={`Quelle ${source.title} auswählen`}
                     className="size-3.5"
                   />
-                  <span className="shrink-0 text-muted-foreground">{sourceIcon(source.kind)}</span>
+                  <span
+                    data-slot="source-status-icon"
+                    className="flex size-3.5 shrink-0 items-center justify-center text-muted-foreground"
+                  >
+                    {isProcessing ? (
+                      <LoaderCircle className="size-3.5 animate-spin text-primary" />
+                    ) : (
+                      sourceIcon(source.kind)
+                    )}
+                  </span>
                   <button
                     type="button"
                     onClick={() => onOpenSource(source)}
@@ -285,42 +298,41 @@ export function SourcesPanel({
                     </p>
                   </button>
 
-                  {isProcessing ? (
-                    <LoaderCircle className="size-3.5 shrink-0 animate-spin text-primary" />
-                  ) : null}
                   {source.status === "ERROR" ? (
                     <AlertCircle className="size-3.5 shrink-0 text-destructive" />
                   ) : null}
 
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="size-7 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 max-sm:opacity-100"
-                        aria-label="Quellen-Menü"
-                      >
-                        <MoreHorizontal className="size-3.5" />
-                      </Button>
-                    </DropdownMenuTrigger>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="size-7 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 data-[popup-open]:opacity-100 max-sm:opacity-100"
+                          aria-label="Quellen-Menü"
+                        >
+                          <MoreHorizontal className="size-3.5" />
+                        </Button>
+                      }
+                    />
                     <DropdownMenuContent align="end">
                       {source.status === "ERROR" ? (
                         <DropdownMenuItem
-                          onSelect={() => retry(source)}
+                          onClick={() => retry(source)}
                           disabled={retryingId === source.id}
                         >
                           <RefreshCw className="size-4" />
                           Erneut verarbeiten
                         </DropdownMenuItem>
                       ) : null}
-                      <DropdownMenuItem onSelect={() => onOpenSource(source)}>
+                      <DropdownMenuItem onClick={() => onOpenSource(source)}>
                         <FileText className="size-4" />
                         Öffnen
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         className="text-destructive focus:text-destructive"
-                        onSelect={() => setDeleteTarget(source)}
+                        onClick={() => setDeleteTarget(source)}
                       >
                         <Trash2 className="size-4" />
                         Löschen
