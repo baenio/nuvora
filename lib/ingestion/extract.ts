@@ -1,10 +1,12 @@
 ﻿import "server-only";
 
 import { lookup } from "node:dns/promises";
+import { generateText } from "ai";
 import * as cheerio from "cheerio";
 import mammoth from "mammoth";
 import { extractText } from "unpdf";
 import { z } from "zod";
+import { getModelById } from "@/lib/ai/provider";
 import { MAX_TEXT_CHARS } from "@/lib/constants";
 import { truncate } from "@/lib/utils";
 
@@ -397,89 +399,52 @@ function pickCaptionTrack(player: YouTubePlayer): YouTubeCaptionTrack | null {
   return german ?? tracks[0] ?? null;
 }
 
+function looksLikeRefusal(text: string): boolean {
+  return /^(ich kann|i can(?:'|no)t|i'm unable|i am unable|as an ai|leider kann|es tut mir leid|sorry,? i)/i.test(
+    text.trim(),
+  );
+}
+
 async function transcribeYouTubeWithGateway(
   videoId: string,
   modelId?: string,
 ): Promise<string | null> {
-  const token = process.env.VERCEL_OIDC_TOKEN ?? process.env.AI_GATEWAY_API_KEY;
-  if (!token) {
-    return null;
-  }
-
   const models = [modelId ?? "google/gemini-2.5-flash"];
 
   for (const model of models) {
     try {
-      const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0,
-          max_tokens: 16_000,
-          messages: [
-            {
-              role: "system",
-              content:
-                "Du bist ein präziser Transkriptionsdienst. Gib ausschließlich das vollständige gesprochene Transkript des Videos wieder, ohne Zusammenfassung, Einleitung oder Kommentar.",
-            },
-            {
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: "Transkribiere den gesamten gesprochenen Inhalt dieses Videos vollständig und wortgetreu auf Deutsch. Wenn das Video in einer anderen Sprache gesprochen wird, transkribiere in der Originalsprache. Gib nur das Transkript aus.",
-                },
-                {
-                  type: "file",
-                  file: {
-                    file_data: `https://www.youtube.com/watch?v=${videoId}`,
-                    media_type: "video/mp4",
-                  },
-                },
-              ],
-            },
-          ],
-        }),
-        signal: AbortSignal.timeout(35_000),
+      const result = await generateText({
+        model: getModelById(model),
+        temperature: 0,
+        maxOutputTokens: 16_000,
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(50_000),
+        system:
+          "Du bist ein präziser Transkriptionsdienst. Gib ausschließlich das vollständige gesprochene Transkript des Videos wieder, ohne Zusammenfassung, Einleitung oder Kommentar.",
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Transkribiere den gesamten gesprochenen Inhalt dieses Videos vollständig und wortgetreu. Wenn das Video in einer anderen Sprache gesprochen wird, transkribiere in der Originalsprache. Gib nur das Transkript aus.",
+              },
+              {
+                type: "file",
+                data: `https://www.youtube.com/watch?v=${videoId}`,
+                mediaType: "video/mp4",
+              },
+            ],
+          },
+        ],
       });
 
-      if (!response.ok) {
-        continue;
-      }
-
-      const payload: unknown = await response.json();
-      if (
-        !payload ||
-        typeof payload !== "object" ||
-        !("choices" in payload) ||
-        !Array.isArray(payload.choices)
-      ) {
-        continue;
-      }
-
-      const choice = payload.choices[0];
-      if (
-        !choice ||
-        typeof choice !== "object" ||
-        !("message" in choice) ||
-        !choice.message ||
-        typeof choice.message !== "object" ||
-        !("content" in choice.message) ||
-        typeof choice.message.content !== "string"
-      ) {
-        continue;
-      }
-
-      const transcript = choice.message.content.trim();
-      if (transcript.length >= 500) {
+      const transcript = result.text.trim();
+      if (transcript.length >= 30 && !looksLikeRefusal(transcript)) {
         return transcript;
       }
     } catch {
-      // Try the next Gateway model or fall back to captions.
+      // Fall back to captions or the video description.
     }
   }
 
