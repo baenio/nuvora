@@ -22,22 +22,7 @@ Quellen:
 ${context}`;
 }
 
-export const STUDIO_PROMPTS = {
-  SUMMARY: `Erstelle eine prägnante deutsche Kurzübersicht über das gesamte Notebook. Struktur: ein kurzer Einleitungsabsatz, danach 4 bis 7 Kernaussagen als Aufzählung, am Ende ein Satz dazu, wofür sich das Notebook eignet.`,
-  STUDY_GUIDE: `Erstelle einen deutschen Lernleitfaden aus den Quellen. Enthalte: Lernziele, zentrale Begriffe mit kurzen Definitionen, 5 Verständnisfragen mit Antworten, 3 Transferfragen ohne Antworten und eine empfohlene Lernreihenfolge.`,
-  FAQ: `Erstelle eine deutsche FAQ mit 8 bis 12 häufigen Fragen und fundierten Antworten. Jede Antwort muss sich auf die Quellen stützen. Verwende das Format "### Frage" gefolgt von der Antwort.`,
-  TIMELINE: `Erstelle einen deutschen Zeitstrahl der wichtigsten Ereignisse, Entwicklungen oder Argumentationsschritte aus den Quellen. Verwende eine chronologische Markdown-Liste mit Jahreszahlen, falls vorhanden, sonst mit logischen Phasen.`,
-  BRIEFING: `Erstelle ein deutsches Briefing-Dokument für eine interessierte, aber fachfremde Person. Gliedere in: Ausgangslage, wichtigste Erkenntnisse, Risiken oder offene Fragen, Handlungsempfehlungen und Quellenlage.`,
-  TOC: `Erstelle ein deutsches Inhaltsverzeichnis für das Notebook. Gruppiere die Quellen thematisch, vergib römische Abschnittsnummern und nenne zu jedem Abschnitt die relevanten Quellentitel.`,
-} as const;
-
 export const SUGGESTIONS_PROMPT = `Du schlägst drei kurze, neugierig machende deutsche Folgefragen vor, die sich mit den vorhandenen Quellen beantworten lassen. Antworte ausschließlich mit einem JSON-Array aus drei Strings. Keine Nummerierung, keine Erklärungen.`;
-
-export const MIND_MAP_PROMPT = `Erstelle eine Mindmap über die Quellen. Antworte ausschließlich mit JSON im Format {"nodes":[{"id":"n1","label":"...","parentId":null}],"edges":[{"from":"n1","to":"n2"}]}. Die Wurzel hat parentId null. Maximal 18 Knoten, kurze deutsche Begriffe.`;
-
-export const AUDIO_SCRIPT_PROMPT = `Schreibe ein deutsches Podcast-Skript für zwei Sprecher: "host" (neugierig, führt durch das Gespräch) und "expert" (erklärt fachlich). Das Gespräch fasst die Quellen zusammen, nennt überraschende Details und endet mit einer Einordnung. Antworte ausschließlich mit JSON im Format {"title":"...","lines":[{"speaker":"host","text":"..."}]}. 12 bis 18 kurze Sprechzeilen, natürliche Sprache, keine Regieanweisungen.`;
-
-export const DISCOVERY_QUERIES_PROMPT = `Leite aus den Quellen drei bis fünf deutsche Suchbegriffe ab, mit denen man verwandte, seriöse Quellen finden könnte. Antworte ausschließlich mit einem JSON-Array aus Strings.`;
 
 export function formatContextChunks(
   chunks: Array<{
