@@ -2,13 +2,14 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { type SessionUser, touchSession } from "@/lib/auth/session";
-import { MAX_UPLOAD_BYTES } from "@/lib/constants";
+import { MAX_AUDIO_UPLOAD_BYTES, MAX_UPLOAD_BYTES } from "@/lib/constants";
 import { getUserDb } from "@/lib/db";
 import { ingestSource } from "@/lib/ingestion/pipeline";
 import { resolveModel } from "@/lib/models";
-import { putStorageObject } from "@/lib/storage";
+import { headStorageObject, putStorageObject } from "@/lib/storage";
 import { getErrorMessage, slugify, truncate } from "@/lib/utils";
 import {
+  audioSourceSchema,
   firstZodError,
   textSourceSchema,
   urlSourceSchema,
@@ -42,6 +43,10 @@ export async function POST(request: Request): Promise<Response> {
   const user = await touchSession();
   if (!user) {
     return Response.json({ error: "Nicht angemeldet." }, { status: 401 });
+  }
+
+  if (request.headers.get("content-type")?.includes("application/json")) {
+    return createUploadedAudioSource(request, user);
   }
 
   let formData: FormData;
@@ -215,6 +220,95 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "Unbekannter Quellentyp." }, { status: 400 });
   } catch {
     return Response.json({ error: `Die Quelle konnte nicht angelegt werden.` }, { status: 500 });
+  }
+}
+
+async function createUploadedAudioSource(request: Request, user: SessionUser): Promise<Response> {
+  let payload: unknown;
+  try {
+    payload = await request.json();
+  } catch {
+    return Response.json({ error: "Ungültige Anfrage." }, { status: 400 });
+  }
+
+  const parsed = audioSourceSchema.safeParse(payload);
+  if (!parsed.success) {
+    return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
+  }
+
+  if (parsed.data.fileSize > MAX_AUDIO_UPLOAD_BYTES) {
+    return Response.json(
+      { error: "Audiodateien dürfen höchstens 25 MB groß sein." },
+      { status: 400 },
+    );
+  }
+
+  const db = getUserDb(user);
+  const notebook = await db.notebook.findFirst({
+    where: { id: parsed.data.notebookId },
+    select: { id: true },
+  });
+  if (!notebook) {
+    return Response.json({ error: "Notebook nicht gefunden." }, { status: 404 });
+  }
+
+  const prefix = `sources/${user.id}/${parsed.data.notebookId}/`;
+  if (!parsed.data.storageKey.startsWith(prefix)) {
+    return Response.json({ error: "Ungültiger Upload." }, { status: 400 });
+  }
+
+  const extension = parsed.data.fileName.split(".").pop()?.toLowerCase() ?? "";
+  if (!AUDIO_EXTENSIONS.has(extension)) {
+    return Response.json(
+      { error: "Unterstützt werden MP3, M4A, WAV, OGG, WebM, AAC und FLAC." },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const stored = await headStorageObject(parsed.data.storageKey);
+    if (stored.size <= 0) {
+      return Response.json(
+        { error: "Die Audiodatei wurde nicht vollständig hochgeladen." },
+        { status: 400 },
+      );
+    }
+    if (stored.size > MAX_AUDIO_UPLOAD_BYTES) {
+      return Response.json(
+        { error: "Audiodateien dürfen höchstens 25 MB groß sein." },
+        { status: 400 },
+      );
+    }
+
+    const transcriptionModel = resolveModel("transcription", parsed.data.transcriptionModel);
+    const title =
+      parsed.data.title && parsed.data.title.trim().length > 0
+        ? truncate(parsed.data.title.trim(), 300)
+        : truncate(parsed.data.fileName, 300);
+
+    const source = await db.source.create({
+      data: {
+        notebookId: parsed.data.notebookId,
+        kind: "AUDIO",
+        status: "PENDING",
+        title,
+        storageKey: parsed.data.storageKey,
+        fileName: parsed.data.fileName,
+        mimeType: parsed.data.mimeType || stored.contentType || null,
+        fileSize: stored.size,
+        wordCount: 0,
+      },
+    });
+
+    scheduleIngestion(source.id, user, { transcriptionModel });
+    revalidatePath(`/notebooks/${parsed.data.notebookId}`);
+    return Response.json({ sourceId: source.id }, { status: 201 });
+  } catch (error) {
+    console.error("Audio source creation failed", getErrorMessage(error));
+    return Response.json(
+      { error: "Die Audioquelle konnte nicht angelegt werden." },
+      { status: 500 },
+    );
   }
 }
 

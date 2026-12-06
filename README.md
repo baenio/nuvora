@@ -52,6 +52,7 @@ app/
   share/[token]/            public read-only notebook
   api/chat/                 streaming chat + follow-ups
   api/sources/              uploads and ingestion trigger
+  api/sources/upload-url/   presigned audio uploads
   api/studio/               artifact creation and media
   api/model/[...path]/      policy-enforced ZenStack RPC API
   actions/                  CRUD server actions
@@ -179,7 +180,7 @@ The custom production domain is `https://nuvora.baen.io`.
 
 ## Operational notes
 
-- **Uploads:** 4 MB per file, enforced in the UI and API.
+- **Uploads:** document uploads are limited to 4 MB. Audio files up to 25 MB use a presigned direct upload to Neon Object Storage, avoiding the serverless request body limit.
 - **Private media:** uploads and generated audio/video are served from Neon Object Storage through authenticated routes.
 - **YouTube:** full transcription through Gemini video understanding, with caption and description fallbacks when the Gateway cannot process the video.
 - **Audio limits:** the free Gateway TTS tier allows five speech requests per minute.

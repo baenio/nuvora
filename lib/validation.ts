@@ -58,6 +58,24 @@ export const urlSourceSchema = z.object({
   title: z.string().trim().max(300).optional(),
 });
 
+export const audioUploadUrlSchema = z.object({
+  notebookId: idSchema,
+  fileName: z.string().trim().min(1).max(255),
+  mimeType: z.string().trim().max(120),
+  fileSize: z
+    .number()
+    .int()
+    .positive()
+    .max(25 * 1024 * 1024),
+});
+
+export const audioSourceSchema = audioUploadUrlSchema.extend({
+  mode: z.literal("audio"),
+  storageKey: z.string().min(1).max(500),
+  title: z.string().trim().max(300).optional(),
+  transcriptionModel: z.string().max(120).optional(),
+});
+
 export const youtubeSourceSchema = z.object({
   notebookId: idSchema,
   url: urlSchema,

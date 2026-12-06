@@ -1,9 +1,11 @@
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 type StorageConfig = {
   bucket: string;
@@ -63,6 +65,39 @@ export async function putStorageObject(
     }),
   );
   return normalizedKey;
+}
+
+export async function createStorageUploadUrl(
+  key: string,
+  contentType: string,
+  expiresIn = 900,
+): Promise<string> {
+  const { bucket, client } = getStorageConfig();
+  return getSignedUrl(
+    client,
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: normalizeStorageKey(key),
+      ContentType: contentType,
+    }),
+    { expiresIn },
+  );
+}
+
+export async function headStorageObject(
+  reference: string,
+): Promise<{ size: number; contentType: string | undefined }> {
+  const { bucket, client } = getStorageConfig();
+  const result = await client.send(
+    new HeadObjectCommand({
+      Bucket: bucket,
+      Key: normalizeStorageKey(reference),
+    }),
+  );
+  return {
+    size: result.ContentLength ?? 0,
+    contentType: result.ContentType,
+  };
 }
 
 export async function getStorageObject(reference: string): Promise<Uint8Array> {

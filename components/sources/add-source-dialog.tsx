@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { FileText, Globe2, LoaderCircle, Mic, Plus, Upload, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { MAX_AUDIO_UPLOAD_BYTES } from "@/lib/constants";
 
 type Mode = "file" | "text" | "url" | "youtube" | "audio";
 
@@ -60,14 +61,107 @@ export function AddSourceDialog({
     event.preventDefault();
     setError(null);
 
+    if (mode === "audio") {
+      const selected = file;
+      if (!selected) {
+        setError("Bitte wähle eine Audiodatei aus.");
+        return;
+      }
+      if (selected.size > MAX_AUDIO_UPLOAD_BYTES) {
+        setError("Audiodateien dürfen höchstens 25 MB groß sein.");
+        return;
+      }
+
+      setPending(true);
+      try {
+        const presignResponse = await fetch("/api/sources/upload-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            notebookId,
+            fileName: selected.name,
+            mimeType: selected.type || "application/octet-stream",
+            fileSize: selected.size,
+          }),
+        });
+        const presignData: unknown = await presignResponse.json().catch(() => null);
+        if (!presignResponse.ok) {
+          const message =
+            presignData &&
+            typeof presignData === "object" &&
+            "error" in presignData &&
+            typeof presignData.error === "string"
+              ? presignData.error
+              : "Der Upload konnte nicht vorbereitet werden.";
+          throw new Error(message);
+        }
+        if (
+          !presignData ||
+          typeof presignData !== "object" ||
+          !("uploadUrl" in presignData) ||
+          typeof presignData.uploadUrl !== "string" ||
+          !("storageKey" in presignData) ||
+          typeof presignData.storageKey !== "string" ||
+          !("contentType" in presignData) ||
+          typeof presignData.contentType !== "string"
+        ) {
+          throw new Error("Der Upload konnte nicht vorbereitet werden.");
+        }
+
+        const uploadResponse = await fetch(presignData.uploadUrl, {
+          method: "PUT",
+          headers: { "Content-Type": presignData.contentType },
+          body: selected,
+        });
+        if (!uploadResponse.ok) {
+          throw new Error("Die Audiodatei konnte nicht hochgeladen werden.");
+        }
+
+        const response = await fetch("/api/sources", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "audio",
+            notebookId,
+            title: title.trim() || undefined,
+            fileName: selected.name,
+            mimeType: selected.type || presignData.contentType,
+            fileSize: selected.size,
+            storageKey: presignData.storageKey,
+            transcriptionModel: modelSettings.transcription,
+          }),
+        });
+        const data: unknown = await response.json().catch(() => null);
+        if (!response.ok) {
+          const message =
+            data && typeof data === "object" && "error" in data && typeof data.error === "string"
+              ? data.error
+              : "Die Audioquelle konnte nicht angelegt werden.";
+          throw new Error(message);
+        }
+
+        toast.success("Quelle hinzugefügt", {
+          description: "Die Transkription läuft im Hintergrund.",
+        });
+        reset();
+        setOpen(false);
+        router.refresh();
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "Unbekannter Fehler.");
+      } finally {
+        setPending(false);
+      }
+      return;
+    }
+
     const formData = new FormData();
     formData.set("notebookId", notebookId);
     formData.set("mode", mode);
     formData.set("youtubeModel", modelSettings.youtube);
     formData.set("transcriptionModel", modelSettings.transcription);
 
-    if (mode === "file" || mode === "audio") {
-      const selected = mode === "file" ? file : file;
+    if (mode === "file") {
+      const selected = file;
       if (!selected) {
         setError("Bitte wähle eine Datei aus.");
         return;
@@ -264,7 +358,7 @@ export function AddSourceDialog({
                 accept="audio/*,.mp3,.m4a,.wav,.ogg,.webm,.aac,.flac"
                 file={file}
                 onFile={setFile}
-                hint="MP3, M4A, WAV, OGG, WebM · max. 4 MB"
+                hint="MP3, M4A, WAV, OGG, WebM · max. 25 MB"
               />
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Audio wird transkribiert und anschließend wie eine Textquelle durchsuchbar.

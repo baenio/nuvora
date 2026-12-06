@@ -2,6 +2,7 @@
 export const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30;
 export const SESSION_ROTATE_AFTER_MS = 1000 * 60 * 15;
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+export const MAX_AUDIO_UPLOAD_BYTES = 25 * 1024 * 1024;
 export const MAX_TEXT_CHARS = 400_000;
 export const CHUNK_TARGET_CHARS = 1400;
 export const CHUNK_OVERLAP_CHARS = 180;
