@@ -127,7 +127,7 @@ export function AddSourceDialog({
           )
         }
       />
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Quelle hinzufügen</DialogTitle>
           <DialogDescription>
