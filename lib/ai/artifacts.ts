@@ -178,7 +178,7 @@ export async function generateArtifact(input: {
       }
     }
 
-    const abortSignal = AbortSignal.timeout(55_000);
+    const abortSignal = AbortSignal.timeout(50_000);
     const prompt = promptFor(input.kind, context.notebookTitle, context.context, input.options);
 
     let title: string = ARTIFACT_LABELS[input.kind];
@@ -191,7 +191,7 @@ export async function generateArtifact(input: {
       const result = await generateTextWithModel(model, {
         system: SYSTEM_PROMPT,
         prompt,
-        maxOutputTokens: 6_000,
+        maxOutputTokens: 4_000,
         abortSignal,
       });
       content = result.text.trim();
@@ -200,7 +200,7 @@ export async function generateArtifact(input: {
       const deck = await generateJson(slideDeckSchema, {
         system: SYSTEM_PROMPT,
         prompt,
-        maxOutputTokens: 5_000,
+        maxOutputTokens: 3_500,
         model,
         abortSignal,
       });
@@ -210,7 +210,7 @@ export async function generateArtifact(input: {
       const video = await generateJson(videoOverviewSchema, {
         system: SYSTEM_PROMPT,
         prompt,
-        maxOutputTokens: 5_500,
+        maxOutputTokens: 3_800,
         model,
         abortSignal,
       });
@@ -231,7 +231,7 @@ export async function generateArtifact(input: {
       const map = await generateJson(mindMapDataSchema, {
         system: SYSTEM_PROMPT,
         prompt,
-        maxOutputTokens: 4_000,
+        maxOutputTokens: 2_500,
         model,
         abortSignal,
       });
@@ -241,7 +241,7 @@ export async function generateArtifact(input: {
       const cards = await generateJson(flashcardsSchema, {
         system: SYSTEM_PROMPT,
         prompt,
-        maxOutputTokens: 4_500,
+        maxOutputTokens: 3_500,
         model,
         abortSignal,
       });
@@ -251,7 +251,7 @@ export async function generateArtifact(input: {
       const quiz = await generateJson(quizSchema, {
         system: SYSTEM_PROMPT,
         prompt,
-        maxOutputTokens: 4_500,
+        maxOutputTokens: 3_500,
         model,
         abortSignal,
       });
@@ -261,7 +261,7 @@ export async function generateArtifact(input: {
       const infographic = await generateJson(infographicSchema, {
         system: SYSTEM_PROMPT,
         prompt,
-        maxOutputTokens: 4_500,
+        maxOutputTokens: 3_000,
         model,
         abortSignal,
       });
@@ -271,7 +271,7 @@ export async function generateArtifact(input: {
       const script = await generateJson(audioOverviewSchema, {
         system: SYSTEM_PROMPT,
         prompt,
-        maxOutputTokens: 4_500,
+        maxOutputTokens: 3_500,
         model,
         abortSignal,
       });
@@ -279,17 +279,17 @@ export async function generateArtifact(input: {
         ...line,
         text: cleanDialogueText(line.text) || line.text,
       }));
-      const segments: Uint8Array[] = [];
-      for (const line of lines) {
-        const audio = await synthesizeSpeech(
-          line.text,
-          abortSignal,
-          "openai/tts-1",
-          line.speaker === "host" ? input.hostVoice : input.expertVoice,
-          "wav",
-        );
-        segments.push(audio);
-      }
+      const segments = await Promise.all(
+        lines.map((line) =>
+          synthesizeSpeech(
+            line.text,
+            abortSignal,
+            "openai/tts-1",
+            line.speaker === "host" ? input.hostVoice : input.expertVoice,
+            "wav",
+          ),
+        ),
+      );
       const audio = mergeWavAudio(segments);
       mediaUrl = await uploadSpeech(
         `artifacts/${input.user.id}/${input.notebookId}/${input.artifactId}.wav`,

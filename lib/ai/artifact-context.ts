@@ -31,13 +31,13 @@ export async function loadArtifactContext(
   }
 
   const parts: string[] = [];
-  let remaining = 45_000;
+  let remaining = 24_000;
 
   for (const source of notebook.sources) {
     if (remaining <= 0) {
       break;
     }
-    const excerpt = truncate(source.content, Math.min(7_000, remaining));
+    const excerpt = truncate(source.content, Math.min(5_000, remaining));
     parts.push(`### Quelle: ${source.title}\n${excerpt}`);
     remaining -= excerpt.length;
   }
@@ -46,7 +46,7 @@ export async function loadArtifactContext(
     if (remaining <= 0) {
       break;
     }
-    const excerpt = truncate(note.content, Math.min(4_000, remaining));
+    const excerpt = truncate(note.content, Math.min(3_000, remaining));
     parts.push(`### Notiz: ${note.title}\n${excerpt}`);
     remaining -= excerpt.length;
   }

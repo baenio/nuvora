@@ -48,7 +48,7 @@ export async function generateJson<T>(
     model?: LanguageModel;
   },
 ): Promise<T> {
-  const maxOutputTokens = Math.max(options.maxOutputTokens ?? 6_000, 6_000);
+  const maxOutputTokens = Math.max(options.maxOutputTokens ?? 3_500, 2_000);
   const firstRequest = {
     system: options.system,
     prompt: options.prompt,
